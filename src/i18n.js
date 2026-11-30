@@ -707,7 +707,7 @@ const interfaceMessages = {
       noticeLabel: 'Map accuracy notice',
       noticeTitle: 'Schematic visitor guide',
       noticeBody: 'Locations are illustrative, not a surveyed floor plan. Please follow current museum signs or ask staff for precise directions.',
-      levels: { ground: 'Sub-floor', first: 'Ground floor', second: 'Second floor', third: 'Third floor' },
+      levels: { ground: 'bottom-floor', first: 'Ground floor', second: 'Second floor', third: 'Third floor' },
       roomName: 'Room {number}',
       roomDescription: 'Gallery room {number}, {level}.',
       notOnPlan: 'This collection is not marked on the floor plan yet.',
