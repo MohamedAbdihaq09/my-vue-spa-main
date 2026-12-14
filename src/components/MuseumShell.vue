@@ -38,8 +38,10 @@
 </template>
 
 <script>
+import { mapState, mapActions } from 'pinia'
 import VisitorUtilityBar from './VisitorUtilityBar.vue'
-import { languages, locale, t } from '../i18n.js'
+import { languages, t } from '../i18n.js'
+import { useLanguageStore } from '../stores/language.js'
 
 export default {
   name: 'MuseumShell',
@@ -52,14 +54,15 @@ export default {
     }
   },
   computed: {
-    currentLocale() {
-      return locale.value
-    },
+    // Henter det valgte sprog fra Pinia-storen
+    ...mapState(useLanguageStore, { currentLocale: 'current' }),
   },
   methods: {
     t,
+    // Henter funktionen setLanguage fra Pinia-storen
+    ...mapActions(useLanguageStore, ['setLanguage']),
     changeLocale(event) {
-      locale.value = event.target.value
+      this.setLanguage(event.target.value)
     },
   },
 }
