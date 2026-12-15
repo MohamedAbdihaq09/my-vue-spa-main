@@ -702,3 +702,109 @@
     max-height: 45dvh;
   }
 }
+
+/* ---- "Du er her" (QR) ---------------------------------------------------- */
+
+.here-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -8px 0 12px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid #2f7d4f;
+  border-radius: 999px;
+  background: #eaf5ee;
+  font-size: 0.85rem;
+}
+
+.here-banner-dot {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #2f7d4f;
+  box-shadow: 0 0 0 3px rgb(47 125 79 / 30%);
+}
+
+.here-banner-text {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.here-banner .text-button {
+  min-height: 32px;
+}
+
+.here-banner-close {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.here-banner-close:hover {
+  background: rgb(47 125 79 / 12%);
+  color: var(--charcoal);
+}
+
+/* Prik på plantegningen */
+.here-marker .here-core {
+  fill: #3ddc84;
+  stroke: #fff;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.here-marker .here-pulse {
+  fill: rgb(61 220 132 / 35%);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .here-marker .here-pulse {
+    animation: here-pulse 1.8s ease-out infinite;
+  }
+}
+
+@keyframes here-pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+/* Lille grønt mærke: i stedpanelet ("Du er her") og i værk-dialogen ("Du står ved dette værk") */
+.here-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 5px 12px 5px 8px;
+  border-radius: 999px;
+  background: #eaf5ee;
+  color: #1f5c38;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.here-tag .here-banner-dot {
+  width: 10px;
+  height: 10px;
+}

@@ -24,6 +24,7 @@ export const featureMessages = {
       directions: "Rutevejledning",
       toFloorPlan: "Til plantegningen",
     },
+    here: { youAreHere: "Du er her:", show: "Vis", clear: "Fjern \"Du er her\"", tag: "Du er her", atArtwork: "Du står ved dette værk" },
     art: {
       eyebrow: 'Fra SMK’s samling',
       title: 'Værker i {room}',
@@ -96,6 +97,7 @@ export const featureMessages = {
       directions: "Get directions",
       toFloorPlan: "To the floor plan",
     },
+    here: { youAreHere: "You are here:", show: "Show", clear: "Clear \"You are here\"", tag: "You are here", atArtwork: "You are standing at this work" },
     art: {
       eyebrow: 'From the SMK collection',
       title: 'Artworks in {room}',
@@ -168,6 +170,7 @@ export const featureMessages = {
       directions: "Route planen",
       toFloorPlan: "Zum Grundriss",
     },
+    here: { youAreHere: "Sie sind hier:", show: "Zeigen", clear: "„Sie sind hier“ entfernen", tag: "Sie sind hier", atArtwork: "Sie stehen vor diesem Werk" },
     art: {
       eyebrow: 'Aus der SMK-Sammlung',
       title: 'Werke in {room}',
@@ -240,6 +243,7 @@ export const featureMessages = {
       directions: "Indicazioni stradali",
       toFloorPlan: "Alla pianta",
     },
+    here: { youAreHere: "Sei qui:", show: "Mostra", clear: "Rimuovi \"Sei qui\"", tag: "Sei qui", atArtwork: "Sei davanti a quest’opera" },
     art: {
       eyebrow: 'Dalla collezione SMK',
       title: 'Opere in {room}',
@@ -312,6 +316,7 @@ export const featureMessages = {
       directions: "Vägbeskrivning",
       toFloorPlan: "Till planritningen",
     },
+    here: { youAreHere: "Du är här:", show: "Visa", clear: "Ta bort \"Du är här\"", tag: "Du är här", atArtwork: "Du står vid det här verket" },
     art: {
       eyebrow: 'Från SMK:s samling',
       title: 'Verk i {room}',
@@ -384,6 +389,7 @@ export const featureMessages = {
       directions: "Cómo llegar",
       toFloorPlan: "Al plano",
     },
+    here: { youAreHere: "Estás aquí:", show: "Ver", clear: "Quitar \"Estás aquí\"", tag: "Estás aquí", atArtwork: "Estás frente a esta obra" },
     art: {
       eyebrow: 'De la colección del SMK',
       title: 'Obras en {room}',
@@ -456,6 +462,7 @@ export const featureMessages = {
       directions: "Проложить маршрут",
       toFloorPlan: "К плану этажа",
     },
+    here: { youAreHere: "Вы здесь:", show: "Показать", clear: "Убрать «Вы здесь»", tag: "Вы здесь", atArtwork: "Вы стоите у этого произведения" },
     art: {
       eyebrow: 'Из коллекции SMK',
       title: 'Произведения: {room}',

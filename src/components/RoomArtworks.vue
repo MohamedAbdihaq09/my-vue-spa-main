@@ -28,11 +28,13 @@
 
     <div v-else-if="status === 'error'" class="art-state" role="alert">
       <p class="art-state-title">{{ t('art.errorTitle') }}</p>
+      <p class="muted-copy">{{ t('art.errorBody') }}</p>
       <button class="primary-button" type="button" @click="load(true)">{{ t('art.retry') }}</button>
     </div>
 
     <div v-else-if="status === 'ready' && !artworks.length" class="art-state">
       <p class="art-state-title">{{ t('art.emptyTitle') }}</p>
+      <p class="muted-copy">{{ t('art.emptyBody', { room: roomLabel }) }}</p>
     </div>
 
     <ul v-else-if="status === 'ready' && withImage.length" class="art-grid" role="list">
@@ -69,6 +71,7 @@
     <!-- Værker uden foto: en rolig liste i stedet for tomme kort -->
     <section v-if="status === 'ready' && withoutImage.length" class="art-nophoto" aria-labelledby="art-nophoto-title">
       <h3 id="art-nophoto-title">{{ t('art.withoutImageTitle', { count: withoutImage.length }) }}</h3>
+      <p class="muted-copy">{{ t('art.withoutImageBody') }}</p>
       <ul class="art-nophoto-list" role="list">
         <li v-for="art in withoutImage" :key="art.objectNumber" class="art-nophoto-item">
           <button class="art-nophoto-open" type="button" @click="activeArtwork = art">
@@ -87,13 +90,19 @@
       <a :href="searchUrl" target="_blank" rel="noopener noreferrer">{{ t('art.seeAll') }} ↗</a>
     </p>
 
-    <ArtworkDialog :artwork="activeArtwork" :place="place" :room-label="roomLabel" @close="activeArtwork = null" />
+    <ArtworkDialog
+      :artwork="activeArtwork"
+      :place="place"
+      :room-label="roomLabel"
+      :scanned="isFocus(activeArtwork)"
+      @close="onDialogClose"
+    />
   </div>
 </template>
 
 <script>
 import { t, locale } from '../i18n.js'
-import { fetchRoomArtworks, roomLocationName } from '../services/smkApi.js'
+import { fetchArtwork, fetchRoomArtworks, roomLocationName } from '../services/smkApi.js'
 import { artworkWaypoint } from '../utils/places.js'
 import ArtworkDialog from './ArtworkDialog.vue'
 import WaypointButton from './WaypointButton.vue'
@@ -107,8 +116,10 @@ export default {
     roomNumber: { type: String, required: true },
     placeId: { type: String, required: true },
     levelId: { type: String, default: null },
+    // SMK-nummer fra en scannet QR-kode: værket åbnes automatisk
+    focusObject: { type: String, default: '' },
   },
-  emits: ['count'],
+  emits: ['count', 'focus-closed'],
   data() {
     return {
       PAGE_SIZE,
@@ -152,6 +163,10 @@ export default {
     lang() {
       this.load()
     },
+    focusObject(value) {
+      if (!value) this.focusedFor = '' // klar til at samme QR-kode kan scannes igen
+      this.applyFocus()
+    },
   },
   beforeUnmount() {
     this.controller?.abort()
@@ -160,6 +175,7 @@ export default {
     t,
     reset() {
       this.activeArtwork = null
+      this.focusedFor = ''
       this.visibleCount = PAGE_SIZE
       this.failed = {}
       this.loaded = {}
@@ -181,11 +197,39 @@ export default {
         this.summary = result.summary
         this.status = 'ready'
         this.$emit('count', result.artworks.length)
+        this.applyFocus()
       } catch (error) {
         if (controller.signal.aborted) return
         console.warn('[SMK API]', error)
         this.status = 'error'
       }
+    },
+    // Åbn værket fra QR-koden. Findes det ikke i salens liste (fx flyttet),
+    // hentes det direkte fra SMK, så gæsten altid ser det maleri, de scannede.
+    async applyFocus() {
+      const wanted = this.focusObject?.trim()
+      if (!wanted || this.status !== 'ready' || this.focusedFor === wanted) return
+      this.focusedFor = wanted
+      const inRoom = this.artworks.find((art) => art.objectNumber.toLowerCase() === wanted.toLowerCase())
+      if (inRoom) {
+        this.activeArtwork = inRoom
+        return
+      }
+      try {
+        const art = await fetchArtwork(wanted, { locale: this.lang })
+        if (art && this.focusObject === wanted) this.activeArtwork = art
+      } catch (error) {
+        console.warn('[SMK API] kunne ikke hente det scannede værk', error)
+      }
+    },
+    // Er dette værket fra QR-koden, gæsten lige har scannet?
+    isFocus(art) {
+      return Boolean(this.focusObject && art?.objectNumber?.toLowerCase() === this.focusObject.toLowerCase())
+    },
+    onDialogClose() {
+      const wasFocus = this.isFocus(this.activeArtwork)
+      this.activeArtwork = null
+      if (wasFocus) this.$emit('focus-closed')
     },
     targetFor(art) {
       return artworkWaypoint(art, this.place)

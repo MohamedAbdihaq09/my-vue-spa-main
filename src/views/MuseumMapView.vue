@@ -47,6 +47,24 @@
           </button>
         </div>
 
+        <!-- "Du er her" fra en scannet QR-kode -->
+        <div v-if="herePlace" class="here-banner" role="status">
+          <span class="here-banner-dot" aria-hidden="true"></span>
+          <span class="here-banner-text">
+            <strong>{{ t('here.youAreHere') }}</strong>
+            {{ placeName(herePlace.id) }}<template v-if="herePlace.levelId"> · {{ levelName(herePlace.levelId) }}</template>
+          </span>
+          <button
+            v-if="selectedPlaceId !== herePlace.id"
+            class="text-button"
+            type="button"
+            @click="selectPlace(herePlace)"
+          >
+            {{ t('here.show') }}
+          </button>
+          <button class="here-banner-close" type="button" :aria-label="t('here.clear')" @click="clearHere">×</button>
+        </div>
+
         <div class="map-toolbar">
           <p class="map-label">{{ levelName(currentLevel.id) }} · {{ t('map.schematicPlan') }}</p>
           <div class="zoom-controls" role="group" :aria-label="t('map.zoomLabel')">
@@ -155,6 +173,18 @@
                 </g>
               </g>
 
+              <!-- "Du er her": pulserende prik i salen fra QR-koden -->
+              <g
+                v-if="hereRoom"
+                class="here-marker"
+                :transform="`translate(${hereRoom.x} ${hereRoom.y + labelSize(hereRoom) * 0.9 + 22})`"
+                aria-hidden="true"
+              >
+                <!-- Stor nok til at kunne ses på en telefon, hvor hele etagen er skaleret ned -->
+                <circle class="here-pulse" r="40" />
+                <circle class="here-core" r="18" />
+              </g>
+
               <g
                 v-for="(icon, i) in currentLevel.icons"
                 :key="`icon-${i}`"
@@ -217,6 +247,9 @@
       <article v-if="selectedPlace" ref="panel" class="place-panel" aria-labelledby="place-title">
         <header class="place-head">
           <div class="place-head-text">
+            <p v-if="hereId === selectedPlace.id" class="here-tag">
+              <span class="here-banner-dot" aria-hidden="true"></span>{{ t('here.tag') }}
+            </p>
             <p class="eyebrow">{{ placeCategory(selectedPlace) }}</p>
             <h2 id="place-title">{{ placeName(selectedPlace.id) }}</h2>
             <p class="place-location">{{ placeLocation(selectedPlace.id) }}</p>
@@ -261,7 +294,9 @@
             :room-number="selectedRoomNumber"
             :place-id="selectedPlace.id"
             :level-id="selectedPlace.levelId"
+            :focus-object="focusObject"
             @count="artCount = $event"
+            @focus-closed="clearFocus"
           />
         </div>
 
@@ -299,6 +334,24 @@ import WaypointButton from '../components/WaypointButton.vue'
 import { useWaypointStore } from '../stores/waypoints.js'
 import { fetchDirections } from '../services/waypointApi.js'
 import { VIEWBOX, levels, zones, facilities, places, DEFAULT_PLACE } from '../data/smkFloorPlans.js'
+
+// "Du er her" huskes resten af besøget (til fanen lukkes).
+const HERE_KEY = 'smk-here'
+function readHere() {
+  try {
+    return sessionStorage.getItem(HERE_KEY)
+  } catch {
+    return null
+  }
+}
+function writeHere(value) {
+  try {
+    if (value) sessionStorage.setItem(HERE_KEY, value)
+    else sessionStorage.removeItem(HERE_KEY)
+  } catch {
+    /* ignorer */
+  }
+}
 
 // The level with the main entrance (Forhal).
 const ENTRANCE_LEVEL = 'first'
@@ -376,6 +429,7 @@ export default {
       panelTab: 'art', // 'art' | 'route'
       artCount: null,
       dbDirections: [], // vejvisning fra databasen (DirectionStep), hvis den findes
+      hereId: readHere(), // sal fra den senest scannede QR-kode
     }
   },
   created() {
@@ -401,6 +455,18 @@ export default {
     ...mapState(useWaypointStore, { waypointPlaceIds: 'placeIds' }),
     currentLang() {
       return locale.value
+    },
+    // ---- QR / "Du er her"
+    herePlace() {
+      return this.hereId ? this.placesById.get(this.hereId) ?? null : null
+    },
+    hereRoom() {
+      return this.currentLevel.rooms.find((room) => room.placeId === this.hereId) ?? null
+    },
+    // SMK-nummer på det scannede maleri (?art=KMS1)
+    focusObject() {
+      const art = this.$route.query.art
+      return typeof art === 'string' ? art : ''
     },
     // Rum på denne etage, som har mindst ét waypoint.
     waypointRooms() {
@@ -470,6 +536,16 @@ export default {
     currentLang() {
       this.loadDirections()
     },
+    // QR-kode (bare et link):
+    //   maleri: /?place=room-108&art=KMS1   – åbner salen og maleriet, "Du er her" i salen
+    //   sal:    /?place=room-108&from=qr    – åbner salen, "Du er her" i salen
+    '$route.fullPath': {
+      handler() {
+        const { from, art } = this.$route.query
+        if (from === 'qr' || art) this.handleScan()
+      },
+      immediate: true,
+    },
     '$route.query.place': {
       handler(placeId) {
         const place = this.placesById.get(placeId)
@@ -494,6 +570,34 @@ export default {
         title: this.placeName(place.id),
       }
     },
+    // ---------------------------------------------------------------- QR
+    handleScan() {
+      const { place: placeId, art } = this.$route.query
+      const place = this.placesById.get(placeId)
+      if (place) {
+        this.hereId = place.id
+        writeHere(place.id)
+      }
+      // Har gæsten gemt maleriet som waypoint, er det nu "set".
+      if (typeof art === 'string' && art) {
+        const store = useWaypointStore()
+        store.init() // sørg for at gemte waypoints er indlæst (kan ske før appen er færdig med at starte)
+        const saved = store.items.find((item) => item.objectNumber?.toLowerCase() === art.toLowerCase())
+        if (saved && !saved.visited) store.setVisited(saved.id, true)
+      }
+    },
+    // Dialogen med det scannede maleri er lukket: fjern ?art, så den ikke åbner igen.
+    clearFocus() {
+      const { art, ...query } = this.$route.query
+      if (art) this.$router.replace({ query })
+    },
+    clearHere() {
+      this.hereId = null
+      writeHere(null)
+      const { from, art, ...query } = this.$route.query
+      if (from || art) this.$router.replace({ query })
+    },
+
     async loadDirections() {
       const id = this.selectedPlaceId
       this.dbDirections = []

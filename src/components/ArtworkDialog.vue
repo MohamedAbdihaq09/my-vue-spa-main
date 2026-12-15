@@ -27,6 +27,9 @@
       </figure>
 
       <div class="artwork-dialog-body">
+        <p v-if="scanned" class="here-tag">
+          <span class="here-banner-dot" aria-hidden="true"></span>{{ t('here.atArtwork') }}
+        </p>
         <p class="eyebrow">{{ artwork.location || roomLabel }}</p>
         <h2 id="artwork-dialog-title">{{ artwork.title || t('art.untitled') }}</h2>
         <p class="artwork-dialog-artist">
@@ -81,6 +84,8 @@ export default {
     artwork: { type: Object, default: null },
     place: { type: Object, required: true }, // { placeId, levelId, roomNumber }
     roomLabel: { type: String, default: '' },
+    // true, når gæsten har scannet QR-koden ved netop dette værk
+    scanned: { type: Boolean, default: false },
   },
   emits: ['close'],
   data() {

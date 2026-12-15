@@ -246,3 +246,23 @@ export async function fetchRoomArtworks(roomNumber, { locale = 'en', signal, for
   cache.set(cacheKey, { time: Date.now(), value })
   return value
 }
+
+// ---------------------------------------------------------------- ét værk (bruges ved QR-scanning)
+
+/**
+ * Henter ét værk ud fra SMK-nummeret (fx "KMS1") – også hvis det ikke længere
+ * hænger i den sal, QR-koden sidder i.
+ */
+export async function fetchArtwork(objectNumber, { locale = 'en', signal } = {}) {
+  const lang = apiLanguage(locale)
+  const cacheKey = `art:${objectNumber.toUpperCase()}|${lang}`
+  const cached = cache.get(cacheKey)
+  if (cached && Date.now() - cached.time < CACHE_TTL_MS) return cached.value
+
+  const url = `${API_BASE}/art/?object_number=${encodeURIComponent(objectNumber)}&lang=${lang}`
+  const data = await fetchJson(url, signal)
+  const item = data.items?.[0]
+  const value = item ? normalizeArtwork(item, lang) : null
+  cache.set(cacheKey, { time: Date.now(), value })
+  return value
+}
