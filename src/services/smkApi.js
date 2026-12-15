@@ -170,6 +170,8 @@ export function normalizeArtwork(item, lang) {
     dimensions: pickDimensions(item.dimensions),
     description: pickDescription(item),
     location: item.current_location_name ?? '',
+    // SMK har kun current_location_name på værker, der er udstillet lige nu
+    onDisplay: Boolean(item.current_location_name),
     // Lille billede (ca. 400 px) til kortene; det store hentes først i dialogen.
     thumbnail: item.has_image === false ? '' : iiifResize(item.image_thumbnail ?? '', '!400,'),
     // SMK's egen miniature, hvis den lille udgave skulle fejle
@@ -265,4 +267,37 @@ export async function fetchArtwork(objectNumber, { locale = 'en', signal } = {})
   const value = item ? normalizeArtwork(item, lang) : null
   cache.set(cacheKey, { time: Date.now(), value })
   return value
+}
+
+// ---------------------------------------------------------------- søgning (siden "Find et kunstværk")
+
+/**
+ * Fritekstsøgning i SMK's samling (titel, kunstner, motiv …).
+ * Med onlyOnDisplay beder vi først SMK om kun udstillede værker. Forstår API'et ikke
+ * det filter, søger vi uden og sorterer selv de udstillede fra.
+ */
+export async function searchArtworks(query, { locale = 'en', signal, onlyOnDisplay = true } = {}) {
+  const lang = apiLanguage(locale)
+  const keys = query.trim()
+  if (!keys) return []
+
+  let items = []
+  if (onlyOnDisplay) {
+    try {
+      const data = await fetchJson(searchUrl({ keys, filters: ['on_display:true'], lang }), signal)
+      items = data.items ?? []
+    } catch (error) {
+      if (signal?.aborted) throw error
+      items = [] // filteret blev ikke accepteret – prøv uden nedenfor
+    }
+  }
+  if (!items.length) {
+    const data = await fetchJson(searchUrl({ keys, lang }), signal)
+    items = data.items ?? []
+  }
+
+  const results = items.filter((item) => item.object_number).map((item) => normalizeArtwork(item, lang))
+  // Udstillede værker først – det er dem, gæsten kan gå hen til.
+  results.sort((a, b) => Number(b.onDisplay) - Number(a.onDisplay))
+  return onlyOnDisplay ? results.filter((art) => art.onDisplay) : results
 }

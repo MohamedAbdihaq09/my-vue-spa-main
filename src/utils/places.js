@@ -52,3 +52,19 @@ export function artworkWaypoint(art, place) {
     imageUrl: art.thumbnail || null,
   }
 }
+
+// SMK's placering ("Sal 217A", "Skulpturgaden") -> sted på vores plantegning, hvis det findes.
+export function placeIdForLocation(location) {
+  if (!location) return null
+  const room = String(location).match(/^\s*sal\s*([0-9]+[a-z]?)\s*$/i)
+  if (room) {
+    const id = `room-${room[1].toLowerCase()}`
+    return byId.has(id) ? id : null
+  }
+  const name = String(location).toLowerCase()
+  for (const place of byId.values()) {
+    if (place.kind !== 'room' && place.levelId && name.includes(place.name.toLowerCase())) return place.id
+    if (place.kind !== 'room' && place.levelId && name.includes(place.id)) return place.id
+  }
+  return null
+}

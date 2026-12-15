@@ -295,6 +295,7 @@
             :place-id="selectedPlace.id"
             :level-id="selectedPlace.levelId"
             :focus-object="focusObject"
+            :focus-from-scan="Boolean($route.query.art)"
             @count="artCount = $event"
             @focus-closed="clearFocus"
           />
@@ -463,10 +464,10 @@ export default {
     hereRoom() {
       return this.currentLevel.rooms.find((room) => room.placeId === this.hereId) ?? null
     },
-    // SMK-nummer på det scannede maleri (?art=KMS1)
+    // Maleri, der skal åbnes: ?art= fra en QR-kode eller ?show= fra søgningen
     focusObject() {
-      const art = this.$route.query.art
-      return typeof art === 'string' ? art : ''
+      const value = this.$route.query.art || this.$route.query.show
+      return typeof value === 'string' ? value : ''
     },
     // Rum på denne etage, som har mindst ét waypoint.
     waypointRooms() {
@@ -586,10 +587,10 @@ export default {
         if (saved && !saved.visited) store.setVisited(saved.id, true)
       }
     },
-    // Dialogen med det scannede maleri er lukket: fjern ?art, så den ikke åbner igen.
+    // Dialogen med maleriet er lukket: fjern ?art/?show, så den ikke åbner igen.
     clearFocus() {
-      const { art, ...query } = this.$route.query
-      if (art) this.$router.replace({ query })
+      const { art, show, ...query } = this.$route.query
+      if (art || show) this.$router.replace({ query })
     },
     clearHere() {
       this.hereId = null

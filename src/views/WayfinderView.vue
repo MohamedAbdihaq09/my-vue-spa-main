@@ -1,176 +1,195 @@
 <template>
-  <main class="page-content">
-    <section :aria-labelledby="t('wayfinder.titleId')">
-      <p class="eyebrow">{{ t('wayfinder.eyebrow') }}</p>
-      <h1 :id="t('wayfinder.titleId')" class="page-title">{{ t('wayfinder.title') }}</h1>
-      <p class="page-intro">{{ t('wayfinder.intro') }}</p>
-    </section>
+  <main class="page-content app-page">
+    <header class="app-intro">
+      <p class="eyebrow">{{ t('search.eyebrow') }}</p>
+      <h1 class="app-title">{{ t('nav.find') }}</h1>
+      <p class="page-intro">{{ t('search.intro') }}</p>
+    </header>
 
-    <section class="wayfinder-layout" :aria-label="t('wayfinder.ariaLabel')">
-      <div class="wayfinder-panel">
-        <h2>{{ t('wayfinder.panelTitle') }}</h2>
-        <label class="search-label" for="destination-search">{{ t('wayfinder.searchLabel') }}</label>
-        <input
-          id="destination-search"
-          v-model="searchQuery"
-          class="search-input"
-          type="search"
-          :placeholder="t('wayfinder.searchPlaceholder')"
-          autocomplete="off"
-        />
+    <!-- Søgefelt -->
+    <form class="search-box" role="search" @submit.prevent="search(true)">
+      <label class="visually-hidden" for="artwork-search">{{ t('search.label') }}</label>
+      <input
+        id="artwork-search"
+        v-model="query"
+        class="search-input"
+        type="search"
+        :placeholder="t('search.placeholder')"
+        autocomplete="off"
+        enterkeyhint="search"
+        @input="onInput"
+      />
+      <button class="primary-button" type="submit">{{ t('search.button') }}</button>
+    </form>
 
-        <div v-if="filteredDestinations.length" class="destination-results">
-          <button
-            v-for="destination in filteredDestinations"
-            :key="destination.id"
-            class="destination-button"
-            :class="{ 'is-selected': selectedDestinationId === destination.id }"
-            type="button"
-            :aria-pressed="selectedDestinationId === destination.id"
-            @click="selectDestination(destination)"
-          >
-            <span class="destination-name">{{ t(`destinations.${destination.id}.name`) }}</span>
-            <span class="destination-row">
-              <span class="destination-type">{{ t(`destinations.${destination.id}.kind`) }}</span>
-              <span class="destination-type">{{ t(`destinations.${destination.id}.zone`) }}</span>
-            </span>
-          </button>
-        </div>
-        <p v-else class="muted-copy" role="status">
-          {{ t('wayfinder.noResults') }}
-        </p>
+    <label class="search-toggle">
+      <input v-model="onlyOnDisplay" type="checkbox" @change="search(true)" />
+      <span>{{ t('search.onlyOnDisplay') }}</span>
+    </label>
+
+    <!-- Forslag, før man har søgt -->
+    <div v-if="status === 'idle'" class="search-suggestions">
+      <p class="muted-copy">{{ t('search.tryThese') }}</p>
+      <div class="chip-scroller">
+        <button v-for="term in suggestions" :key="term" class="quick-chip" type="button" @click="useSuggestion(term)">
+          {{ term }}
+        </button>
       </div>
+    </div>
 
-      <article v-if="selectedDestination" class="destination-list" aria-live="polite">
-        <p class="eyebrow">{{ t(`destinations.${selectedDestination.id}.kind`) }}</p>
-        <h2>{{ t(`destinations.${selectedDestination.id}.name`) }}</h2>
-        <p class="muted-copy">{{ t(`destinations.${selectedDestination.id}.zone`) }}</p>
-        <p class="route-origin">{{ t('wayfinder.routeOrigin') }}</p>
-        <ol class="direction-list" :aria-label="t('wayfinder.directionsLabel')">
-          <li
-            v-for="(step, index) in t(`destinations.${selectedDestination.id}.directions`)"
-            :key="index"
-          >
-            {{ step }}
-          </li>
-        </ol>
-        <aside class="notice" :aria-label="t('wayfinder.noticeLabel')">
-          <span aria-hidden="true">i</span>
-          <span>
-            <strong>{{ t('wayfinder.noticeTitle') }}</strong>
-            {{ t('wayfinder.noticeBody') }}
+    <div v-else-if="status === 'loading'" class="search-results" aria-hidden="true">
+      <div v-for="n in 4" :key="n" class="search-result is-skeleton">
+        <span class="search-thumb"></span>
+        <span class="search-text"><span class="skeleton-line is-big"></span><span class="skeleton-line"></span></span>
+      </div>
+    </div>
+
+    <div v-else-if="status === 'error'" class="art-state" role="alert">
+      <p class="art-state-title">{{ t('art.errorTitle') }}</p>
+      <p class="muted-copy">{{ t('art.errorBody') }}</p>
+      <button class="primary-button" type="button" @click="search(true)">{{ t('art.retry') }}</button>
+    </div>
+
+    <div v-else-if="status === 'ready' && !results.length" class="art-state" role="status">
+      <p class="art-state-title">{{ t('search.noResultsTitle') }}</p>
+      <p class="muted-copy">{{ onlyOnDisplay ? t('search.noResultsOnDisplay') : t('search.noResults') }}</p>
+    </div>
+
+    <template v-else-if="status === 'ready'">
+      <p class="search-count" role="status">{{ t('search.count', { count: results.length }) }}</p>
+      <ul class="search-results" role="list">
+        <li v-for="art in results" :key="art.objectNumber" class="search-result">
+          <span class="search-thumb">
+            <img v-if="art.thumbnail" :src="art.thumbnail" alt="" loading="lazy" decoding="async" />
           </span>
-        </aside>
-      </article>
-      <article v-else class="destination-list">
-        <p class="eyebrow">{{ t('wayfinder.emptyEyebrow') }}</p>
-        <h2>{{ t('wayfinder.emptyTitle') }}</h2>
-        <p class="muted-copy">{{ t('wayfinder.emptyBody') }}</p>
-      </article>
-    </section>
+
+          <span class="search-text">
+            <span class="search-title">{{ art.title || t('art.untitled') }}</span>
+            <span class="art-card-meta">
+              {{ art.artist || t('art.unknownArtist') }}<template v-if="art.date"> · {{ art.date }}</template>
+            </span>
+            <span v-if="placeFor(art)" class="search-location is-on-plan">
+              {{ describePlace(placeFor(art)) }}
+            </span>
+            <span v-else-if="art.onDisplay" class="search-location">{{ art.location }}</span>
+            <span v-else class="search-location is-away">{{ t('search.notOnDisplay') }}</span>
+          </span>
+
+          <span class="search-actions">
+            <RouterLink
+              v-if="placeFor(art)"
+              class="secondary-button"
+              :to="{ name: 'map', query: { place: placeFor(art), show: art.objectNumber } }"
+            >
+              {{ t('search.showOnMap') }}
+            </RouterLink>
+            <a v-else class="text-button" :href="art.url" target="_blank" rel="noopener noreferrer">
+              {{ t('art.moreOnSmk') }} ↗
+            </a>
+            <WaypointButton
+              v-if="placeFor(art)"
+              compact
+              :target="artworkWaypoint(art, { placeId: placeFor(art), levelId: levelOf(art), roomNumber: roomOf(art) })"
+            />
+          </span>
+        </li>
+      </ul>
+      <p class="art-source">{{ t('art.source') }}</p>
+    </template>
   </main>
 </template>
 
 <script>
-import { t } from '../i18n.js'
+import { t, locale } from '../i18n.js'
+import { searchArtworks } from '../services/smkApi.js'
+import { artworkWaypoint, describePlace, getPlace, placeIdForLocation } from '../utils/places.js'
+import WaypointButton from '../components/WaypointButton.vue'
+
+const DEBOUNCE_MS = 450
 
 export default {
   name: 'WayfinderView',
+  components: { WaypointButton },
   data() {
     return {
-      searchQuery: '',
-      selectedDestinationId: 'european-highlight',
-      destinations: [
-        {
-          id: 'european-highlight',
-          name: 'European painting highlight',
-          kind: 'Collection highlight · example',
-          zone: 'European Art 1300–1800',
-          directions: [
-            'From the main entrance, follow the signs toward the European Art galleries.',
-            'Turn toward the historic collections at the next gallery junction.',
-            'Continue through the gallery and look for the European painting highlights.',
-          ],
-        },
-        {
-          id: 'golden-age-landscape',
-          name: 'Golden Age landscape highlight',
-          kind: 'Artwork highlight · example',
-          zone: 'Danish Golden Age',
-          directions: [
-            'From the main entrance, follow the signs toward the Danish Golden Age galleries.',
-            'Turn into the Danish collection area when you reach the gallery junction.',
-            'Look for landscape works in the Danish Golden Age galleries.',
-          ],
-        },
-        {
-          id: 'modern-highlight',
-          name: 'Modern art highlight',
-          kind: 'Collection highlight · example',
-          zone: 'Modern Art',
-          directions: [
-            'From the main entrance, follow the signs toward the Modern Art galleries.',
-            'Turn toward the modern collections at the next gallery junction.',
-            'Continue into the Modern Art galleries to find the featured works.',
-          ],
-        },
-        {
-          id: 'european-galleries',
-          name: 'European Art 1300–1800 galleries',
-          kind: 'Gallery area · example',
-          zone: 'European Art 1300–1800',
-          directions: [
-            'Start at the main entrance and follow the signs to the European Art area.',
-            'Turn toward the historic collection galleries at the next junction.',
-            'Follow the gallery signs to explore the European Art rooms.',
-          ],
-        },
-        {
-          id: 'golden-age-galleries',
-          name: 'Danish Golden Age galleries',
-          kind: 'Gallery area · example',
-          zone: 'Danish Golden Age',
-          directions: [
-            'Start at the main entrance and follow the signs to the Danish collection.',
-            'Turn toward the Danish Golden Age galleries at the next junction.',
-            'Follow the gallery signs into the collection rooms.',
-          ],
-        },
-        {
-          id: 'modern-galleries',
-          name: 'Modern Art galleries',
-          kind: 'Gallery area · example',
-          zone: 'Modern Art',
-          directions: [
-            'Start at the main entrance and follow the signs toward Modern Art.',
-            'Turn toward the modern collections at the next junction.',
-            'Follow the gallery signs to the Modern Art rooms.',
-          ],
-        },
-      ],
+      query: typeof this.$route.query.q === 'string' ? this.$route.query.q : '',
+      onlyOnDisplay: true,
+      status: 'idle', // 'idle' | 'loading' | 'ready' | 'error'
+      results: [],
+      // Kendte navne i SMK's samling, så man kan prøve søgningen med ét tryk
+      suggestions: ['Eckersberg', 'Købke', 'Hammershøi', 'Matisse', 'Rembrandt', 'Mantegna'],
     }
   },
+  watch: {
+    currentLang() {
+      if (this.query.trim()) this.search(true)
+    },
+  },
   computed: {
-    filteredDestinations() {
-      const query = this.searchQuery.trim().toLocaleLowerCase()
-      if (!query) return this.destinations
-
-      return this.destinations.filter((destination) =>
-        `${destination.name} ${destination.kind} ${destination.zone} ${this.t(`destinations.${destination.id}.name`)} ${this.t(`destinations.${destination.id}.kind`)} ${this.t(`destinations.${destination.id}.zone`)}`
-          .toLocaleLowerCase()
-          .includes(query),
-      )
+    currentLang() {
+      return locale.value
     },
-    selectedDestination() {
-      return this.destinations.find(
-        (destination) => destination.id === this.selectedDestinationId,
-      )
-    },
+  },
+  mounted() {
+    if (this.query.trim()) this.search(true)
+  },
+  beforeUnmount() {
+    clearTimeout(this.timer)
+    this.controller?.abort()
   },
   methods: {
     t,
-    selectDestination(destination) {
-      this.selectedDestinationId = destination.id
+    describePlace,
+    artworkWaypoint,
+    placeFor(art) {
+      return art.onDisplay ? placeIdForLocation(art.location) : null
+    },
+    levelOf(art) {
+      return getPlace(this.placeFor(art))?.levelId ?? null
+    },
+    roomOf(art) {
+      return getPlace(this.placeFor(art))?.number ?? null
+    },
+    // Søg automatisk, når man holder en lille pause i skrivningen
+    onInput() {
+      clearTimeout(this.timer)
+      this.timer = setTimeout(() => this.search(), DEBOUNCE_MS)
+    },
+    useSuggestion(term) {
+      this.query = term
+      this.search(true)
+    },
+    async search(force = false) {
+      clearTimeout(this.timer)
+      const query = this.query.trim()
+      if (query.length < 2) {
+        if (force || !query) {
+          this.status = 'idle'
+          this.results = []
+        }
+        return
+      }
+      // Søgeordet gemmes i adressen, så "tilbage" fra kortet viser samme resultater.
+      if (this.$route.query.q !== query) this.$router.replace({ query: { q: query } })
+
+      this.controller?.abort()
+      const controller = new AbortController()
+      this.controller = controller
+      this.status = 'loading'
+      try {
+        const results = await searchArtworks(query, {
+          locale: locale.value,
+          signal: controller.signal,
+          onlyOnDisplay: this.onlyOnDisplay,
+        })
+        if (controller.signal.aborted) return
+        this.results = results
+        this.status = 'ready'
+      } catch (error) {
+        if (controller.signal.aborted) return
+        console.warn('[SMK API]', error)
+        this.status = 'error'
+      }
     },
   },
 }

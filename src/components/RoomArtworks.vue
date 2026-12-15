@@ -94,7 +94,7 @@
       :artwork="activeArtwork"
       :place="place"
       :room-label="roomLabel"
-      :scanned="isFocus(activeArtwork)"
+      :scanned="focusFromScan && isFocus(activeArtwork)"
       @close="onDialogClose"
     />
   </div>
@@ -118,6 +118,8 @@ export default {
     levelId: { type: String, default: null },
     // SMK-nummer fra en scannet QR-kode: værket åbnes automatisk
     focusObject: { type: String, default: '' },
+    // true = værket kommer fra en scannet QR-kode (viser "Du står ved dette værk")
+    focusFromScan: { type: Boolean, default: false },
   },
   emits: ['count', 'focus-closed'],
   data() {

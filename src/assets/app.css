@@ -808,3 +808,154 @@
   width: 10px;
   height: 10px;
 }
+
+/* ---- Søg efter værker ---------------------------------------------------- */
+
+.search-box {
+  display: flex;
+  gap: 8px;
+  max-width: 640px;
+  margin: 22px 0 10px;
+}
+
+.search-box .search-input {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+}
+
+.search-toggle {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.search-toggle input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--copper);
+}
+
+.search-suggestions {
+  margin-top: 18px;
+}
+
+.search-suggestions .muted-copy {
+  margin: 0 0 8px;
+}
+
+.search-count {
+  margin: 18px 0 10px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.search-results {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-count + .search-results {
+  margin-top: 0;
+}
+
+.search-result {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 10px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.search-thumb {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  overflow: hidden;
+  place-items: center;
+  background: #efece7;
+}
+
+.search-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.search-text {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.search-title {
+  overflow: hidden;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-location {
+  justify-self: start;
+  margin-top: 2px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ece9e4;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.search-location.is-on-plan {
+  background: var(--soft-copper);
+  color: #7a4a22;
+}
+
+.search-location.is-away {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.search-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-actions .secondary-button {
+  text-decoration: none;
+}
+
+.search-result.is-skeleton .search-thumb {
+  background: linear-gradient(90deg, #eeebe6 0%, #f7f5f2 50%, #eeebe6 100%);
+  background-size: 200% 100%;
+}
+
+@media (max-width: 600px) {
+  .search-result {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .search-thumb {
+    width: 64px;
+    height: 64px;
+  }
+
+  .search-actions {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+
+  .search-actions .secondary-button {
+    flex: 1;
+    justify-content: center;
+  }
+}
