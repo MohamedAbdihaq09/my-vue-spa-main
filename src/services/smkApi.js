@@ -173,7 +173,7 @@ export function normalizeArtwork(item, lang) {
     // SMK har kun current_location_name på værker, der er udstillet lige nu
     onDisplay: Boolean(item.current_location_name),
     // Lille billede (ca. 400 px) til kortene; det store hentes først i dialogen.
-    thumbnail: item.has_image === false ? '' : iiifResize(item.image_thumbnail ?? '', '!400,'),
+    thumbnail: item.has_image === false ? '' : iiifResize(item.image_thumbnail ?? '', '400,'),
     // SMK's egen miniature, hvis den lille udgave skulle fejle
     thumbnailFallback: item.has_image === false ? '' : (item.image_thumbnail ?? ''),
     image: item.has_image === false ? '' : largeImage(item),
