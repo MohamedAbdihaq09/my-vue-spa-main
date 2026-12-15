@@ -1,0 +1,556 @@
+/* ─────────────────────────────────────────────────────────────
+   App-layout: bundnavigation, kort der bliver synligt, mens man
+   scroller, og et stedpanel med værker og vejvisning lige ved kortet.
+   Mobil først; store skærme får kort og panel side om side.
+   ───────────────────────────────────────────────────────────── */
+
+/* ---- Skal og navigation ------------------------------------------------- */
+
+.museum-shell {
+  padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+}
+
+.tab-bar {
+  position: fixed;
+  z-index: 20;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid var(--line);
+  background: rgb(255 255 255 / 96%);
+  backdrop-filter: blur(10px);
+}
+
+.tab-bar-link {
+  display: flex;
+  min-height: 64px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+
+.tab-bar-link.router-link-exact-active,
+.tab-bar-link.router-link-active {
+  color: var(--charcoal);
+}
+
+.tab-bar-icon {
+  position: relative;
+  display: grid;
+  width: 44px;
+  height: 28px;
+  place-items: center;
+  border-radius: 999px;
+  transition: background 160ms ease;
+}
+
+.tab-bar-link.router-link-active .tab-bar-icon {
+  background: var(--soft-copper);
+}
+
+.tab-bar-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tab-bar-link.router-link-active .tab-bar-icon svg {
+  stroke: var(--copper);
+}
+
+.tab-bar-badge {
+  position: absolute;
+  top: -4px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--copper);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 8px;
+}
+
+.footer-links a {
+  color: var(--charcoal);
+  font-weight: 600;
+  text-decoration-color: var(--copper);
+  text-underline-offset: 3px;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+/* ---- Sidetop ----------------------------------------------------------- */
+
+.app-page {
+  padding-top: 28px;
+}
+
+.app-title {
+  margin: 10px 0 8px;
+  font-family: var(--serif);
+  font-size: clamp(1.9rem, 4.5vw, 3.2rem);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.app-intro .page-intro {
+  margin: 0;
+}
+
+/* ---- Genveje ------------------------------------------------------------ */
+
+.quick-chips {
+  display: flex;
+  gap: 8px;
+  margin: 20px 0 16px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.quick-chips::-webkit-scrollbar,
+.chip-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.quick-chip {
+  display: inline-flex;
+  min-height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--charcoal);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.quick-chip:hover {
+  border-color: var(--charcoal);
+}
+
+.quick-chip.is-selected {
+  border-color: var(--charcoal);
+  background: var(--charcoal);
+  color: #fff;
+}
+
+.quick-chip-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.quick-chip-icon .map-icon circle {
+  fill: var(--charcoal);
+}
+
+.quick-chip.is-selected .quick-chip-icon .map-icon circle {
+  fill: var(--copper);
+}
+
+.quick-chip-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--copper) 0 4px, transparent 5px),
+    var(--soft-copper);
+}
+
+/* ---- Kort + stedpanel ---------------------------------------------------- */
+
+.app-map {
+  grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr);
+  align-items: start;
+  margin-top: 0;
+}
+
+.map-stage {
+  position: sticky;
+  z-index: 5;
+  top: 16px;
+}
+
+.place-panel {
+  min-width: 0;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+.place-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.place-head-text {
+  min-width: 0;
+}
+
+.place-head h2 {
+  margin: 8px 0 4px;
+  font-family: var(--serif);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.place-location {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.place-head .waypoint-button {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  font-size: 0.78rem;
+}
+
+.place-description {
+  margin: 12px 0 0;
+}
+
+.place-panel .detail-meta {
+  margin-top: 12px;
+}
+
+/* Faner: Værker | Vejvisning */
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 18px 0 16px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #ece9e4;
+}
+
+.segmented-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.segmented-button.is-selected {
+  background: var(--paper);
+  color: var(--charcoal);
+  box-shadow: 0 2px 8px rgb(31 31 31 / 12%);
+}
+
+.segmented-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--soft-copper);
+  color: var(--copper);
+  font-size: 0.72rem;
+}
+
+.place-panel .room-directions {
+  margin-top: 18px;
+}
+
+.place-panel .segmented + * .room-directions,
+.place-panel #panel-route {
+  margin-top: 0;
+}
+
+/* Værker i panelet: to kolonner, kompakt */
+.place-panel .art-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-height: 0;
+}
+
+.place-panel .art-card-body {
+  padding: 10px 12px 12px;
+}
+
+.place-panel .art-card-title {
+  font-size: 0.95rem;
+}
+
+.place-panel .art-card-save {
+  top: 8px;
+  right: 8px;
+}
+
+.place-panel .art-state {
+  min-height: 0;
+  padding: 20px;
+}
+
+.art-summary {
+  margin-bottom: 14px;
+}
+
+.art-summary-line {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.art-summary-line strong {
+  color: var(--charcoal);
+}
+
+.chip-scroller {
+  display: flex;
+  gap: 6px;
+  margin: 0 -2px;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chip-scroller .room-chip {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* ---- Waypoints-siden ---------------------------------------------------- */
+
+.waypoints {
+  margin-top: 24px;
+}
+
+.waypoints-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.waypoints-count {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.waypoints-empty .primary-button {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 14px;
+}
+
+/* ---- Store skærme ------------------------------------------------------- */
+
+@media (min-width: 901px) {
+  .tab-bar {
+    display: none;
+  }
+
+  .museum-shell {
+    padding-bottom: 0;
+  }
+}
+
+/* ---- Mobil og tablet: én kolonne, kortet bliver i toppen ------------------ */
+
+@media (max-width: 900px) {
+  .primary-nav {
+    display: none;
+  }
+
+  .site-header {
+    padding-top: 14px;
+  }
+
+  .header-topline {
+    padding-bottom: 14px;
+  }
+
+  .app-map {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  /* Kortet klæber til toppen, mens man scroller i værker og vejvisning. */
+  .map-stage {
+    top: 0;
+    margin-right: calc(-1 * clamp(20px, 6vw, 88px));
+    margin-left: calc(-1 * clamp(20px, 6vw, 88px));
+    padding: 10px clamp(20px, 6vw, 88px) 12px;
+    border-right: 0;
+    border-left: 0;
+    box-shadow: 0 8px 20px rgb(31 31 31 / 10%);
+  }
+
+  .map-stage .map-legend,
+  .map-stage .map-label {
+    display: none;
+  }
+
+  .map-stage .floor-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .map-stage .floor-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .map-stage .floor-tab {
+    flex: 0 0 auto;
+  }
+
+  .map-stage .floor-tabs {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  /* Hele etagen skal kunne ses på en telefon; man kan knibe for at zoome. */
+  .map-stage .floor-plan {
+    min-width: 0;
+    max-height: 34vh;
+    margin-top: 0;
+  }
+
+  /* Zoomknapperne ligger oven på kortet i stedet for på deres egen linje. */
+  .map-stage .map-toolbar {
+    position: absolute;
+    z-index: 3;
+    right: calc(clamp(20px, 6vw, 88px) + 8px);
+    bottom: 20px;
+  }
+
+  .map-stage .zoom-button {
+    min-width: 40px;
+    min-height: 40px;
+    border-color: rgb(255 255 255 / 35%);
+    background: rgb(11 11 12 / 72%);
+    color: #fff;
+  }
+
+  .map-stage .zoom-hint {
+    display: none;
+  }
+
+  .place-panel {
+    padding: 18px 16px 20px;
+    border-right: 0;
+    border-left: 0;
+    margin-right: calc(-1 * clamp(20px, 6vw, 88px));
+    margin-left: calc(-1 * clamp(20px, 6vw, 88px));
+    padding-right: clamp(20px, 6vw, 88px);
+    padding-left: clamp(20px, 6vw, 88px);
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .app-page {
+    padding-top: 18px;
+  }
+
+  .app-intro .page-intro {
+    display: none;
+  }
+
+  .quick-chips {
+    margin: 14px -20px 12px;
+    padding: 0 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .map-stage,
+  .place-panel {
+    margin-right: -16px;
+    margin-left: -16px;
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .quick-chips {
+    margin-right: -16px;
+    margin-left: -16px;
+    padding: 0 16px;
+  }
+
+  .map-stage .map-toolbar {
+    right: 24px;
+  }
+
+  /* Kun ikonet vises; teksten bliver til skærmlæsere */
+  .place-head .waypoint-button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .place-head .waypoint-button {
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  /* Værk-dialogen fylder hele skærmen som et app-ark */
+  .artwork-dialog {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+  }
+
+  .artwork-dialog-figure {
+    max-height: 45dvh;
+  }
+}

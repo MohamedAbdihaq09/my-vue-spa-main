@@ -1,19 +1,16 @@
 <template>
-  <section class="waypoints" aria-labelledby="waypoints-title">
-    <div class="section-heading">
-      <div>
-        <p class="eyebrow">{{ t('waypoints.eyebrow') }}</p>
-        <h2 id="waypoints-title">{{ t('waypoints.title') }}</h2>
-      </div>
-      <span class="sync-pill" :class="`is-${syncStatus}`" role="status">
-        <span class="sync-dot" aria-hidden="true"></span>
-        {{ t(`waypoints.status.${syncStatus}`) }}
-      </span>
-    </div>
-
+  <section class="waypoints" :aria-label="t('waypoints.title')">
     <div class="waypoints-panel">
+      <div class="waypoints-top">
+        <span v-if="items.length" class="waypoints-count">
+          {{ t('waypoints.progress', { done: visitedCount, total: items.length }) }}
+        </span>
+        <span class="sync-pill" :class="`is-${syncStatus}`" role="status">
+          <span class="sync-dot" aria-hidden="true"></span>
+          {{ t(`waypoints.status.${syncStatus}`) }}
+        </span>
+      </div>
       <div v-if="items.length" class="waypoints-progress">
-        <span>{{ t('waypoints.progress', { done: visitedCount, total: items.length }) }}</span>
         <span class="progress-track" aria-hidden="true">
           <span class="progress-fill" :style="{ width: `${(visitedCount / items.length) * 100}%` }"></span>
         </span>
@@ -32,7 +29,7 @@
           </span>
 
           <span class="waypoint-text">
-            <span class="waypoint-title">{{ item.title }}</span>
+            <span class="waypoint-title">{{ placeTitle(item) }}</span>
             <span class="waypoint-meta">
               {{ describe(item) }}
               <span v-if="item.pending" class="waypoint-local">· {{ t('waypoints.notSynced') }}</span>
@@ -55,7 +52,7 @@
             <button
               class="icon-button"
               type="button"
-              :aria-label="t('waypoints.removeLabel', { name: item.title })"
+              :aria-label="t('waypoints.removeLabel', { name: placeTitle(item) })"
               :title="t('waypoints.remove')"
               @click="remove(item.id)"
             >
@@ -68,6 +65,7 @@
       <div v-else class="waypoints-empty">
         <p class="art-state-title">{{ t('waypoints.emptyTitle') }}</p>
         <p class="muted-copy">{{ t('waypoints.emptyBody') }}</p>
+        <RouterLink class="primary-button" :to="{ name: 'map' }">{{ t('waypoints.goToMap') }}</RouterLink>
       </div>
 
       <p v-if="syncStatus === 'local'" class="waypoints-note">{{ t('waypoints.localNote') }}</p>
@@ -85,6 +83,8 @@ export default {
   props: {
     // (placeId) => tekst som "Sal 204 · 2. sal"
     describePlace: { type: Function, required: true },
+    // (waypoint) => navn at vise
+    placeTitle: { type: Function, default: (item) => item.title },
   },
   emits: ['select'],
   computed: {

@@ -14,7 +14,7 @@ Frontenden virker også uden backend: waypoints gemmes så i browseren og sendes
 
 ## Værker i salene (SMK Open API)
 
-Vælg en nummereret sal på kortet, fx **2. sal → 204**. Appen henter de værker, SMK har registreret som udstillet i salen:
+Vælg en nummereret sal på kortet, fx **1. sal → 204**. Panellet ved siden af kortet (under kortet på mobil) viser fanerne **Værker** og **Vejvisning**. Værkerne hentes fra SMK:
 
 ```
 GET https://api.smk.dk/api/v1/art/search/?keys=*&filters=[current_location_name:Sal 204]&rows=100&lang=en
@@ -29,7 +29,7 @@ Koden ligger i `src/services/smkApi.js` og `src/components/RoomArtworks.vue`.
 
 ## Waypoints og SQL
 
-Gæsten kan gemme sale, faciliteter og enkelte værker som waypoints, markere dem som set og se dem som nåle på kortet.
+Gæsten kan gemme sale, faciliteter og enkelte værker som waypoints, markere dem som set på siden "Waypoints" og se dem som nåle på kortet.
 
 ```
 Vue (Pinia-store) ──fetch──▶ /api/waypoints ──▶ server/index.js ──▶ SQL-database
@@ -40,42 +40,60 @@ Vue (Pinia-store) ──fetch──▶ /api/waypoints ──▶ server/index.js 
 | Metode | Sti | Beskrivelse |
 | --- | --- | --- |
 | GET | `/api/health` | Status og hvilken database der bruges |
-| GET | `/api/waypoints?visitorId=…` | Gæstens waypoints |
+| GET | `/api/waypoints?visitorId=…&lang=da` | Gæstens waypoints (`sp_GetWaypoints`) |
 | POST | `/api/waypoints` | Opret (samme sal/værk to gange giver det eksisterende) |
 | PATCH | `/api/waypoints/:id?visitorId=…` | Ret `visited` og `note` |
 | DELETE | `/api/waypoints/:id?visitorId=…` | Slet |
+| GET | `/api/places/:placeCode/directions?lang=da` | Vejvisning fra databasen (`sp_GetDirections`) |
 
 Gæsten er anonym: et tilfældigt id i browseren (`smk-visitor-id`) binder waypoints til én telefon. Ingen login og ingen tracking.
 
-### Database
+### Database (MySQL)
 
-Backend vælger database med `DB_DRIVER` (se `.env.example`):
+SQL-filerne ligger i `database/`. Kør dem i rækkefølge i MySQL Workbench:
 
-| `DB_DRIVER` | Hvad | Hvornår |
-| --- | --- | --- |
-| `sqlite` (standard) | SQL-fil i `server/data/waypoints.db` | Nu, mens SQL Server ikke er klar. Kræver Node 22.5+ |
-| `mssql` | Microsoft SQL Server | Når jeres database er klar |
-| `memory` | Kun i hukommelsen | Test |
+| Fil | Indhold |
+| --- | --- |
+| `01_smk_opret_database.sql` | Opretter `smk_wayfinder` |
+| `02_smk_tabeller.sql` | Floor, Collection, Place, Language, PlaceText, DirectionStep, Artist, Artwork, ArtworkArtist, ArtworkLocationLog |
+| `03_smk_data.sql` | Etager, sale, faciliteter, tekster og testdata |
+| `04_smk_triggers.sql` | Tjek af StepNo og log af flyttede værker |
+| `05_smk_procedures.sql` | `vw_ArtworkLocation`, `sp_GetDirections`, `sp_FindArtwork`, `sp_MoveArtwork` |
+| `06_smk_waypoints.sql` | **Nyt:** Visitor, Waypoint, trigger mod dubletter, `vw_Waypoint`, `sp_GetWaypoints`, `sp_PopularWaypoints` |
 
-**Skift til SQL Server:**
+Når en gæst gemmer et værk, gemmer backend i én transaktion:
 
-1. `npm install mssql`
-2. Kør `server/db/schema.mssql.sql` på databasen.
-3. Opret `.env` ud fra `.env.example` med `DB_DRIVER=mssql` og `DB_CONNECTION=…`.
-4. `npm run server`
+1. gæsten i `Visitor` (anonymt id fra browseren)
+2. værket i `Artwork` med SMK-nummer, titel, år, billede og sal. Flytter SMK værket til en anden sal, logger triggeren det i `ArtworkLocationLog`
+3. kunstnerne i `Artist` og koblingen i `ArtworkArtist`
+4. selve `Waypoint`-rækken
 
-Skal I bruge MySQL eller PostgreSQL i stedet, så lav en ny fil i `server/db/` med de samme seks funktioner som `mssql.js` (`list`, `get`, `find`, `insert`, `update`, `remove`), og tilføj den i `server/db/index.js`.
+Vejvisningen i appen kommer fra `DirectionStep` via `sp_GetDirections`, når databasen har trin på gæstens sprog. Ellers bruges appens egne tekster.
+
+**Start med MySQL:**
+
+1. Kør `database/01` til `06`.
+2. `npm install` (installerer `mysql2`).
+3. Kopiér `.env.example` til `.env`, og ret `DB_USER` og `DB_PASSWORD`.
+4. `npm run server`. Den skriver `database: mysql`, når forbindelsen virker.
+
+Uden MySQL bruger backend en lille lokal SQLite-fil (`DB_DRIVER=sqlite`), så man stadig kan udvikle.
 
 ## Struktur
 
 ```
 src/
   services/smkApi.js        SMK Open API
-  services/waypointApi.js   kald til vores backend
+  services/waypointApi.js   kald til vores backend (waypoints + vejvisning)
   stores/waypoints.js       Pinia: waypoints + offline-kø
+  utils/places.js           navne på sale/etager, data til waypoints
+  components/AppTabBar.vue  bundnavigation (Kort, Find, Waypoints)
   components/RoomArtworks.vue, ArtworkDialog.vue, WaypointButton.vue, WaypointList.vue
+  views/WaypointsView.vue   siden "Mine waypoints"
+  assets/app.css            app-layout: kort der bliver i toppen, stedpanel, faner
   i18n.features.js          tekster på 7 sprog
 server/
-  index.js                  REST API (ingen eksterne pakker)
-  db/                       sqlite.js, mssql.js, memory.js, schema-filer
+  index.js                  REST API
+  db/                       mysql.js (rigtig database), sqlite.js + memory.js (udvikling/test)
+database/                   01-06 SQL-filer til MySQL
 ```

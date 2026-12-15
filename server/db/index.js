@@ -1,17 +1,21 @@
 // Vælger database ud fra DB_DRIVER:
-//   sqlite (standard) – lokal SQL-fil, virker uden installation
-//   mssql             – jeres SQL Server, når den er klar
-//   memory            – kun til test
+//   mysql   – vores database smk_wayfinder (database/01-06). Standard, når DB_HOST er sat.
+//   sqlite  – lille lokal fil, når man udvikler uden MySQL (kræver Node 22.5+)
+//   memory  – kun til test
+//
+// Alle adaptere har de samme funktioner:
+//   list(visitorKey, lang)  create(data)  get(id, visitorKey, lang)
+//   update(id, visitorKey, changes, lang)  remove(id, visitorKey)  directions(placeCode, lang)
 
 import { join } from 'node:path'
 import { createMemoryAdapter } from './memory.js'
 
 export async function createDatabase(env = process.env) {
-  const driver = (env.DB_DRIVER || 'sqlite').toLowerCase()
+  const driver = (env.DB_DRIVER || (env.DB_HOST ? 'mysql' : 'sqlite')).toLowerCase()
 
-  if (driver === 'mssql') {
-    const { createMssqlAdapter } = await import('./mssql.js')
-    return createMssqlAdapter({ connectionString: env.DB_CONNECTION })
+  if (driver === 'mysql') {
+    const { createMysqlAdapter } = await import('./mysql.js')
+    return createMysqlAdapter(env)
   }
 
   if (driver === 'memory') return createMemoryAdapter()

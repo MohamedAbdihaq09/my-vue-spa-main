@@ -3,8 +3,8 @@ USE smk_wayfinder;
 
 
 INSERT INTO Floor (LevelCode, FloorNumber, Name) VALUES
-  ('ground', 0, 'Kælderplan'),
-  ('first',  1, 'Stueplan'),
+  ('ground', 0, 'Kælderetage'),   -- samme navne som i appen (i18n.js)
+  ('first',  1, 'Stueetage'),
   ('second', 2, '1. sal'),
   ('third',  3, '2. sal');
 

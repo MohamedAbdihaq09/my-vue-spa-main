@@ -1,23 +1,23 @@
 // ─────────────────────────────────────────────────────────────
-// SMK Wayfinder – backend (REST API til waypoints)
+// SMK Wayfinder – backend (REST API)
 //
 // Start:  npm run server          (lytter på http://localhost:3001)
 //
 // Endpoints:
 //   GET    /api/health
-//   GET    /api/waypoints?visitorId=...
-//   POST   /api/waypoints                 body: { visitorId, placeId, title, ... }
-//   PATCH  /api/waypoints/:id?visitorId=  body: { visited?, note? }
-//   DELETE /api/waypoints/:id?visitorId=
+//   GET    /api/waypoints?visitorId=…&lang=da
+//   POST   /api/waypoints                       body: { visitorId, placeId, title, … }
+//   PATCH  /api/waypoints/:id?visitorId=…       body: { visited?, note? }
+//   DELETE /api/waypoints/:id?visitorId=…
+//   GET    /api/places/:placeCode/directions?lang=da
 //
-// Ingen eksterne pakker: kun Node's indbyggede http-modul.
+// Kun Node's indbyggede http-modul + mysql2 til databasen.
 // ─────────────────────────────────────────────────────────────
 
 import { createServer } from 'node:http'
-import { randomUUID } from 'node:crypto'
 import { createDatabase } from './db/index.js'
 
-// Læs .env, hvis den findes (Node 20.12+). Ellers bruges standardværdierne.
+// Læs .env, hvis den findes (Node 20.12+).
 try {
   process.loadEnvFile?.('.env')
 } catch {
@@ -26,7 +26,7 @@ try {
 
 const PORT = Number(process.env.PORT) || 3001
 const CORS_ORIGIN = process.env.CORS_ORIGIN || '*'
-const MAX_BODY = 16 * 1024 // 16 KB er rigeligt til et waypoint
+const MAX_BODY = 16 * 1024
 
 // ---------------------------------------------------------------- hjælpere
 
@@ -67,7 +67,7 @@ async function readJson(req) {
   }
 }
 
-// Tekst: trimmes og afkortes. Tom tekst bliver null.
+// Tekst: trimmes og afkortes til databasens feltlængde. Tom tekst bliver null.
 function text(value, max, { required = false, field } = {}) {
   if (value === undefined || value === null || value === '') {
     if (required) throw new HttpError(400, `${field} er påkrævet`)
@@ -79,26 +79,40 @@ function text(value, max, { required = false, field } = {}) {
   return trimmed || null
 }
 
-function visitorFrom(url) {
-  return text(url.searchParams.get('visitorId'), 64, { required: true, field: 'visitorId' })
+function year(value) {
+  const n = Number(value)
+  return Number.isInteger(n) && n > -3000 && n < 3000 ? n : null
 }
 
-// Database-række -> JSON til frontend (camelCase).
-function toClient(row) {
-  const iso = (value) => (value ? new Date(value).toISOString() : null)
+const language = (url) => (url.searchParams.get('lang') || 'en').slice(0, 2).toLowerCase()
+const visitorFrom = (url) => text(url.searchParams.get('visitorId'), 64, { required: true, field: 'visitorId' })
+
+// Body fra frontend -> rent dataobjekt til databasen
+function waypointFromBody(body) {
+  const imageUrl = text(body.imageUrl, 500, { field: 'imageUrl' })
+  if (imageUrl && !/^https:\/\//i.test(imageUrl)) throw new HttpError(400, 'imageUrl skal være en https-adresse')
+
+  const artists = Array.isArray(body.artists) ? body.artists.slice(0, 10) : []
   return {
-    id: row.id,
-    placeId: row.place_id,
-    levelId: row.level_id,
-    roomNumber: row.room_number,
-    objectNumber: row.object_number,
-    title: row.title,
-    artist: row.artist,
-    imageUrl: row.image_url,
-    visited: Boolean(row.visited),
-    note: row.note,
-    createdAt: iso(row.created_at),
-    updatedAt: iso(row.updated_at),
+    visitorKey: text(body.visitorId, 64, { required: true, field: 'visitorId' }),
+    lang: text(body.lang, 2, { field: 'lang' }),
+    placeId: text(body.placeId, 40, { required: true, field: 'placeId' }),
+    levelId: text(body.levelId, 20, { field: 'levelId' }),
+    roomNumber: text(body.roomNumber, 10, { field: 'roomNumber' }),
+    objectNumber: text(body.objectNumber, 30, { field: 'objectNumber' }),
+    title: text(body.title, 300, { required: true, field: 'title' }),
+    year: year(body.year),
+    imageUrl,
+    artists: artists
+      .map((a) => ({
+        name: text(a?.name, 120, { field: 'artist.name' }),
+        nationality: text(a?.nationality, 60, { field: 'artist.nationality' }),
+        birthYear: year(a?.birthYear),
+        deathYear: year(a?.deathYear),
+      }))
+      .filter((a) => a.name),
+    visited: body.visited === true,
+    note: text(body.note, 500, { field: 'note' }),
   }
 }
 
@@ -116,68 +130,47 @@ async function handle(db, req, res) {
 
   if (path === '/api/waypoints') {
     if (req.method === 'GET') {
-      const rows = await db.list(visitorFrom(url))
-      return send(res, 200, rows.map(toClient))
+      return send(res, 200, await db.list(visitorFrom(url), language(url)))
     }
-
     if (req.method === 'POST') {
-      const body = await readJson(req)
-      const visitorId = text(body.visitorId, 64, { required: true, field: 'visitorId' })
-      const placeId = text(body.placeId, 64, { required: true, field: 'placeId' })
-      const objectNumber = text(body.objectNumber, 64, { field: 'objectNumber' })
-
-      // Samme sal/værk to gange giver det eksisterende waypoint tilbage.
-      const existing = await db.find(visitorId, placeId, objectNumber)
-      if (existing) return send(res, 200, toClient(existing))
-
-      const imageUrl = text(body.imageUrl, 1000, { field: 'imageUrl' })
-      if (imageUrl && !/^https:\/\//i.test(imageUrl)) throw new HttpError(400, 'imageUrl skal være en https-adresse')
-
-      const now = new Date().toISOString()
-      const row = await db.insert({
-        id: randomUUID(),
-        visitor_id: visitorId,
-        place_id: placeId,
-        level_id: text(body.levelId, 16, { field: 'levelId' }),
-        room_number: text(body.roomNumber, 16, { field: 'roomNumber' }),
-        object_number: objectNumber,
-        title: text(body.title, 300, { required: true, field: 'title' }),
-        artist: text(body.artist, 300, { field: 'artist' }),
-        image_url: imageUrl,
-        visited: body.visited === true,
-        note: text(body.note, 1000, { field: 'note' }),
-        created_at: now,
-        updated_at: now,
-      })
-      return send(res, 201, toClient(row))
+      const { created, item } = await db.create(waypointFromBody(await readJson(req)))
+      return send(res, created ? 201 : 200, item)
     }
   }
 
-  const match = path.match(/^\/api\/waypoints\/([\w-]{1,64})$/)
-  if (match) {
-    const id = match[1]
-    const visitorId = visitorFrom(url)
+  const waypoint = path.match(/^\/api\/waypoints\/([\w-]{1,64})$/)
+  if (waypoint) {
+    const id = waypoint[1]
+    const visitorKey = visitorFrom(url)
 
     if (req.method === 'PATCH') {
-      const current = await db.get(id, visitorId)
+      const current = await db.get(id, visitorKey, language(url))
       if (!current) throw new HttpError(404, 'Waypoint findes ikke')
       const body = await readJson(req)
       if (body.visited !== undefined && typeof body.visited !== 'boolean') {
         throw new HttpError(400, 'visited skal være true eller false')
       }
-      const row = await db.update(id, visitorId, {
-        visited: body.visited ?? Boolean(current.visited),
-        note: body.note !== undefined ? text(body.note, 1000, { field: 'note' }) : current.note,
-        updated_at: new Date().toISOString(),
-      })
-      return send(res, 200, toClient(row))
+      const item = await db.update(
+        id,
+        visitorKey,
+        {
+          visited: body.visited ?? current.visited,
+          note: body.note !== undefined ? text(body.note, 500, { field: 'note' }) : current.note,
+        },
+        language(url),
+      )
+      return send(res, 200, item)
     }
 
     if (req.method === 'DELETE') {
-      const removed = await db.remove(id, visitorId)
-      if (!removed) throw new HttpError(404, 'Waypoint findes ikke')
+      if (!(await db.remove(id, visitorKey))) throw new HttpError(404, 'Waypoint findes ikke')
       return send(res, 204)
     }
+  }
+
+  const directions = path.match(/^\/api\/places\/([\w-]{1,40})\/directions$/)
+  if (directions && req.method === 'GET') {
+    return send(res, 200, { steps: await db.directions(directions[1], language(url)) })
   }
 
   throw new HttpError(404, 'Ikke fundet')
@@ -191,7 +184,7 @@ const server = createServer(async (req, res) => {
   try {
     await handle(db, req, res)
   } catch (error) {
-    const status = error instanceof HttpError ? error.status : 500
+    const status = error.status || 500
     if (status === 500) console.error(error)
     send(res, status, { error: status === 500 ? 'Serverfejl' : error.message })
   }

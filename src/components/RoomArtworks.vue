@@ -1,70 +1,28 @@
 <template>
-  <section class="room-art" aria-labelledby="room-art-title" :aria-busy="status === 'loading'">
-    <div class="section-heading">
-      <div>
-        <p class="eyebrow">{{ t('art.eyebrow') }}</p>
-        <h2 id="room-art-title">{{ t('art.title', { room: roomLabel }) }}</h2>
+  <div class="room-art" :aria-busy="status === 'loading'">
+    <!-- Kort overblik over salen fra SMK's data -->
+    <div v-if="status === 'ready' && artworks.length" class="art-summary">
+      <p class="art-summary-line">
+        <strong>{{ summary.count }} {{ summary.count === 1 ? t('art.countOne') : t('art.count') }}</strong>
+        <span v-if="summary.period"> · {{ summary.period }}</span>
+        <span> · {{ summary.artists.length }} {{ summary.artists.length === 1 ? t('art.artistsOne') : t('art.artists') }}</span>
+      </p>
+      <div class="chip-scroller" :aria-label="t('art.artistsLabel')">
+        <span v-for="artist in summary.artists.slice(0, 10)" :key="artist.name" class="room-chip">
+          {{ artist.name }}<b v-if="artist.count > 1">{{ artist.count }}</b>
+        </span>
       </div>
-      <span class="section-kicker">{{ levelName }}</span>
     </div>
 
-    <!-- Overblik over rummet: hvad SMK's data siger om salen. -->
-    <div
-      v-if="status === 'loading' || (status === 'ready' && artworks.length)"
-      class="room-summary"
-      :class="{ 'is-loading': status === 'loading' }"
-    >
-      <template v-if="status === 'ready'">
-        <div class="room-stat">
-          <span class="room-stat-value">{{ summary.count }}</span>
-          <span class="room-stat-label">{{ summary.count === 1 ? t('art.countOne') : t('art.count') }}</span>
-        </div>
-        <div v-if="summary.period" class="room-stat">
-          <span class="room-stat-value">{{ summary.period }}</span>
-          <span class="room-stat-label">{{ t('art.period') }}</span>
-        </div>
-        <div class="room-stat">
-          <span class="room-stat-value">{{ summary.artists.length }}</span>
-          <span class="room-stat-label">{{ summary.artists.length === 1 ? t('art.artistsOne') : t('art.artists') }}</span>
-        </div>
-        <div v-if="summary.types.length" class="room-stat is-wide">
-          <span class="room-stat-label">{{ t('art.types') }}</span>
-          <span class="room-chip-row">
-            <span v-for="type in summary.types.slice(0, 4)" :key="type.name" class="room-chip">
-              {{ type.name }} <b>{{ type.count }}</b>
-            </span>
-          </span>
-        </div>
-        <div v-if="summary.artists.length" class="room-stat is-full">
-          <span class="room-stat-label">{{ t('art.artistsLabel') }}</span>
-          <span class="room-chip-row">
-            <span v-for="artist in summary.artists.slice(0, 8)" :key="artist.name" class="room-chip">
-              {{ artist.name }}<b v-if="artist.count > 1">{{ artist.count }}</b>
-            </span>
-            <span v-if="summary.artists.length > 8" class="room-chip is-more">
-              +{{ summary.artists.length - 8 }}
-            </span>
-          </span>
-        </div>
-      </template>
-      <template v-else-if="status === 'loading'">
-        <div v-for="n in 3" :key="n" class="room-stat is-skeleton" aria-hidden="true">
-          <span class="skeleton-line is-big"></span>
-          <span class="skeleton-line"></span>
-        </div>
-        <span class="visually-hidden" role="status">{{ t('art.loading') }}</span>
-      </template>
-    </div>
-
-    <!-- Værkerne -->
     <div v-if="status === 'loading'" class="art-grid" aria-hidden="true">
-      <div v-for="n in 6" :key="n" class="art-card is-skeleton">
+      <div v-for="n in 4" :key="n" class="art-card is-skeleton">
         <div class="art-card-media"></div>
         <div class="art-card-body">
           <span class="skeleton-line is-big"></span>
           <span class="skeleton-line"></span>
         </div>
       </div>
+      <span class="visually-hidden" role="status">{{ t('art.loading') }}</span>
     </div>
 
     <div v-else-if="status === 'error'" class="art-state" role="alert">
@@ -80,7 +38,7 @@
 
     <ul v-else-if="status === 'ready'" class="art-grid" role="list">
       <li v-for="art in visibleArtworks" :key="art.objectNumber" class="art-card">
-        <button class="art-card-open" type="button" @click="open(art)">
+        <button class="art-card-open" type="button" @click="activeArtwork = art">
           <span class="art-card-media">
             <img
               v-if="art.thumbnail && !failed[art.objectNumber]"
@@ -116,22 +74,18 @@
       <a :href="searchUrl" target="_blank" rel="noopener noreferrer">{{ t('art.seeAll') }} ↗</a>
     </p>
 
-    <ArtworkDialog
-      :artwork="activeArtwork"
-      :place="place"
-      :room-label="roomLabel"
-      @close="activeArtwork = null"
-    />
-  </section>
+    <ArtworkDialog :artwork="activeArtwork" :place="place" :room-label="roomLabel" @close="activeArtwork = null" />
+  </div>
 </template>
 
 <script>
 import { t, locale } from '../i18n.js'
 import { fetchRoomArtworks, roomLocationName } from '../services/smkApi.js'
+import { artworkWaypoint } from '../utils/places.js'
 import ArtworkDialog from './ArtworkDialog.vue'
 import WaypointButton from './WaypointButton.vue'
 
-const PAGE_SIZE = 12
+const PAGE_SIZE = 8
 
 export default {
   name: 'RoomArtworks',
@@ -140,8 +94,8 @@ export default {
     roomNumber: { type: String, required: true },
     placeId: { type: String, required: true },
     levelId: { type: String, default: null },
-    levelName: { type: String, default: '' },
   },
+  emits: ['count'],
   data() {
     return {
       PAGE_SIZE,
@@ -164,7 +118,6 @@ export default {
     visibleArtworks() {
       return this.artworks.slice(0, this.visibleCount)
     },
-    // Samme søgning på SMK's egen side, så gæsten kan se mere.
     searchUrl() {
       return `https://open.smk.dk/art?q=${encodeURIComponent(roomLocationName(this.roomNumber))}`
     },
@@ -191,39 +144,28 @@ export default {
       this.load()
     },
     async load(force = false) {
-      // Afbryd en tidligere forespørgsel, så et langsomt svar fra et andet rum aldrig vises.
+      // Afbryd en tidligere forespørgsel, så et langsomt svar fra en anden sal aldrig vises.
       this.controller?.abort()
       const controller = new AbortController()
       this.controller = controller
       this.status = 'loading'
+      this.$emit('count', null)
 
       try {
-        const result = await fetchRoomArtworks(this.roomNumber, {
-          locale: this.lang,
-          signal: controller.signal,
-          force,
-        })
+        const result = await fetchRoomArtworks(this.roomNumber, { locale: this.lang, signal: controller.signal, force })
         if (controller.signal.aborted) return
         this.artworks = result.artworks
         this.summary = result.summary
         this.status = 'ready'
+        this.$emit('count', result.artworks.length)
       } catch (error) {
         if (controller.signal.aborted) return
         console.warn('[SMK API]', error)
         this.status = 'error'
       }
     },
-    open(art) {
-      this.activeArtwork = art
-    },
     targetFor(art) {
-      return {
-        ...this.place,
-        objectNumber: art.objectNumber,
-        title: art.title || t('art.untitled'),
-        artist: art.artist || null,
-        imageUrl: art.thumbnail || null,
-      }
+      return artworkWaypoint(art, this.place)
     },
     markLoaded(id) {
       this.loadedImages = { ...this.loadedImages, [id]: true }

@@ -6,6 +6,7 @@ import { locale } from './i18n.js'
 import router from './router'
 import './assets/map-additions.css'
 import './assets/features.css'
+import './assets/app.css'
 
 watch(
   locale,

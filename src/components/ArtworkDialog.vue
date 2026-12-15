@@ -72,6 +72,7 @@
 <script>
 import { t } from '../i18n.js'
 import WaypointButton from './WaypointButton.vue'
+import { artworkWaypoint } from '../utils/places.js'
 
 export default {
   name: 'ArtworkDialog',
@@ -87,13 +88,7 @@ export default {
   },
   computed: {
     waypointTarget() {
-      return {
-        ...this.place,
-        objectNumber: this.artwork.objectNumber,
-        title: this.artwork.title || t('art.untitled'),
-        artist: this.artwork.artist || null,
-        imageUrl: this.artwork.thumbnail || null,
-      }
+      return artworkWaypoint(this.artwork, this.place)
     },
     // Reserverer billedets plads, før det er hentet, så dialogen ikke hopper.
     figureStyle() {

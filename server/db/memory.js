@@ -1,40 +1,58 @@
-// Hukommelses-adapter: bruges kun, hvis Node er for gammel til node:sqlite.
+// Hukommelses-adapter: kun til test, eller hvis Node er for gammel til node:sqlite.
 // Data forsvinder, når serveren genstartes.
+
+import { randomUUID } from 'node:crypto'
 
 export function createMemoryAdapter() {
   const rows = new Map()
-  const mine = (visitorId) => [...rows.values()].filter((r) => r.visitor_id === visitorId)
+  const mine = (visitorKey) => [...rows.values()].filter((r) => r.visitorKey === visitorKey)
+  const out = ({ visitorKey, ...item }) => ({ ...item })
 
   return {
     name: 'memory',
-    async list(visitorId) {
-      return mine(visitorId).sort((a, b) => a.created_at.localeCompare(b.created_at))
+    async list(visitorKey) {
+      return mine(visitorKey).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(out)
     },
-    async get(id, visitorId) {
+    async get(id, visitorKey) {
       const row = rows.get(id)
-      return row && row.visitor_id === visitorId ? { ...row } : null
+      return row && row.visitorKey === visitorKey ? out(row) : null
     },
-    async find(visitorId, placeId, objectNumber) {
-      return (
-        mine(visitorId).find(
-          (r) => r.place_id === placeId && (r.object_number ?? '') === (objectNumber ?? ''),
-        ) ?? null
+    async create(data) {
+      const existing = mine(data.visitorKey).find(
+        (r) => r.placeId === data.placeId && (r.objectNumber ?? '') === (data.objectNumber ?? ''),
       )
+      if (existing) return { created: false, item: out(existing) }
+      const now = new Date().toISOString()
+      const row = {
+        id: randomUUID(),
+        visitorKey: data.visitorKey,
+        placeId: data.placeId,
+        levelId: data.levelId,
+        roomNumber: data.roomNumber,
+        objectNumber: data.objectNumber,
+        title: data.title,
+        artist: data.artists.map((a) => a.name).join(', ') || null,
+        imageUrl: data.imageUrl,
+        visited: data.visited,
+        note: data.note,
+        createdAt: now,
+        updatedAt: now,
+      }
+      rows.set(row.id, row)
+      return { created: true, item: out(row) }
     },
-    async insert(row) {
-      rows.set(row.id, { ...row })
-      return { ...row }
-    },
-    async update(id, visitorId, changes) {
+    async update(id, visitorKey, { visited, note }) {
       const row = rows.get(id)
-      if (!row || row.visitor_id !== visitorId) return null
-      Object.assign(row, changes)
-      return { ...row }
+      if (!row || row.visitorKey !== visitorKey) return null
+      Object.assign(row, { visited, note, updatedAt: new Date().toISOString() })
+      return out(row)
     },
-    async remove(id, visitorId) {
+    async remove(id, visitorKey) {
       const row = rows.get(id)
-      if (!row || row.visitor_id !== visitorId) return false
-      return rows.delete(id)
+      return Boolean(row && row.visitorKey === visitorKey && rows.delete(id))
+    },
+    async directions() {
+      return []
     },
   }
 }

@@ -1,5 +1,5 @@
 -- ─────────────────────────────────────────────────────────────
--- Waypoints – samme tabel i SQLite (bruges lokalt, indtil SQL Server er klar).
+-- Waypoints – samme tabel i SQLite (bruges kun, når MySQL ikke kører).
 -- Backend kører filen automatisk ved opstart.
 -- ─────────────────────────────────────────────────────────────
 

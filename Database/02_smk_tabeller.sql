@@ -63,7 +63,7 @@ CREATE TABLE DirectionStep (
 -- Kunstnere (data hentes fra SMK's åbne API)
 CREATE TABLE Artist (
   ArtistID    INT AUTO_INCREMENT PRIMARY KEY,
-  Name        VARCHAR(120) NOT NULL,
+  Name        VARCHAR(120) NOT NULL UNIQUE,  -- UNIQUE: samme kunstner gemmes kun én gang, når appen henter fra SMK
   Nationality VARCHAR(60)  NULL,
   BirthYear   SMALLINT     NULL,
   DeathYear   SMALLINT     NULL
@@ -73,8 +73,9 @@ CREATE TABLE Artist (
 CREATE TABLE Artwork (
   ArtworkID       INT AUTO_INCREMENT PRIMARY KEY,
   SmkObjectNumber VARCHAR(30)  NULL UNIQUE,
-  Title           VARCHAR(200) NOT NULL,
+  Title           VARCHAR(300) NOT NULL,  -- SMK-titler kan være lange
   ProductionYear  SMALLINT     NULL,
+  ImageUrl        VARCHAR(500) NULL,      -- miniature fra SMK's API
   CollectionID    INT NULL,
   PlaceID         INT NULL,
   CONSTRAINT fk_artwork_collection FOREIGN KEY (CollectionID) REFERENCES Collection(CollectionID)
@@ -99,6 +100,8 @@ CREATE TABLE ArtworkLocationLog (
   OldPlaceID INT NULL,
   NewPlaceID INT NULL,
   ChangedAt  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_log_artwork FOREIGN KEY (ArtworkID) REFERENCES Artwork(ArtworkID) ON DELETE CASCADE
+  CONSTRAINT fk_log_artwork  FOREIGN KEY (ArtworkID)  REFERENCES Artwork(ArtworkID) ON DELETE CASCADE,
+  CONSTRAINT fk_log_oldplace FOREIGN KEY (OldPlaceID) REFERENCES Place(PlaceID)     ON DELETE SET NULL,
+  CONSTRAINT fk_log_newplace FOREIGN KEY (NewPlaceID) REFERENCES Place(PlaceID)     ON DELETE SET NULL
 );
 

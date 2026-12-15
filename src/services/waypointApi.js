@@ -53,13 +53,25 @@ async function request(path, { method = 'GET', body } = {}) {
 }
 
 const q = (visitorId) => `visitorId=${encodeURIComponent(visitorId)}`
+const enc = encodeURIComponent
 
 export const waypointApi = {
   health: () => request('/health'),
-  list: (visitorId) => request(`/waypoints?${q(visitorId)}`),
+  list: (visitorId, lang = 'en') => request(`/waypoints?${q(visitorId)}&lang=${enc(lang)}`),
   create: (waypoint) => request('/waypoints', { method: 'POST', body: waypoint }),
   update: (id, visitorId, changes) =>
     request(`/waypoints/${encodeURIComponent(id)}?${q(visitorId)}`, { method: 'PATCH', body: changes }),
   remove: (id, visitorId) =>
     request(`/waypoints/${encodeURIComponent(id)}?${q(visitorId)}`, { method: 'DELETE' }),
+}
+
+// Trin-for-trin-vejledning fra databasen (tabellen DirectionStep via sp_GetDirections).
+// Giver en tom liste, hvis serveren ikke kører eller ikke har vejledning til stedet.
+export async function fetchDirections(placeCode, lang = 'en') {
+  try {
+    const data = await request(`/places/${enc(placeCode)}/directions?lang=${enc(lang)}`)
+    return Array.isArray(data?.steps) ? data.steps : []
+  } catch {
+    return []
+  }
 }

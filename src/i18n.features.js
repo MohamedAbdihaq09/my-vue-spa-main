@@ -4,6 +4,13 @@
 
 export const featureMessages = {
   da: {
+    app: {
+      shortcuts: "Genveje",
+      panelTabs: "Om stedet",
+      tabArt: "Værker",
+      tabRoute: "Vejvisning",
+      tabs: { map: "Kort", find: "Find", waypoints: "Waypoints" },
+    },
     art: {
       eyebrow: 'Fra SMK’s samling',
       title: 'Værker i {room}',
@@ -47,10 +54,19 @@ export const featureMessages = {
       emptyTitle: 'Ingen waypoints endnu',
       emptyBody: 'Tryk på „Gem som waypoint“ ved en sal eller et værk, så samles din rute her.',
       localNote: 'Serveren er ikke tilgængelig lige nu. Dine waypoints er gemt på denne telefon og sendes automatisk, når forbindelsen er tilbage.',
+      intro: "Sale og værker, du vil se. Sæt flueben, når du har set dem.",
+      goToMap: "Gå til kortet",
       status: { synced: 'Gemt på serveren', local: 'Gemt på telefonen', syncing: 'Synkroniserer…', checking: 'Forbinder…' },
     },
   },
   en: {
+    app: {
+      shortcuts: "Shortcuts",
+      panelTabs: "About this place",
+      tabArt: "Artworks",
+      tabRoute: "Directions",
+      tabs: { map: "Map", find: "Find", waypoints: "Waypoints" },
+    },
     art: {
       eyebrow: 'From the SMK collection',
       title: 'Artworks in {room}',
@@ -94,10 +110,19 @@ export const featureMessages = {
       emptyTitle: 'No waypoints yet',
       emptyBody: 'Tap “Save as waypoint” on a room or an artwork to build your route here.',
       localNote: 'The server is not available right now. Your waypoints are saved on this phone and will be sent automatically when the connection is back.',
+      intro: "Rooms and artworks you want to see. Tick them off as you go.",
+      goToMap: "Go to the map",
       status: { synced: 'Saved on server', local: 'Saved on this phone', syncing: 'Syncing…', checking: 'Connecting…' },
     },
   },
   de: {
+    app: {
+      shortcuts: "Schnellzugriff",
+      panelTabs: "Über diesen Ort",
+      tabArt: "Werke",
+      tabRoute: "Wegbeschreibung",
+      tabs: { map: "Karte", find: "Suchen", waypoints: "Wegpunkte" },
+    },
     art: {
       eyebrow: 'Aus der SMK-Sammlung',
       title: 'Werke in {room}',
@@ -141,10 +166,19 @@ export const featureMessages = {
       emptyTitle: 'Noch keine Wegpunkte',
       emptyBody: 'Tippen Sie bei einem Saal oder Werk auf „Als Wegpunkt speichern“, um hier Ihre Route zu sammeln.',
       localNote: 'Der Server ist gerade nicht erreichbar. Ihre Wegpunkte sind auf diesem Telefon gespeichert und werden automatisch gesendet, sobald die Verbindung zurück ist.',
+      intro: "Säle und Werke, die Sie sehen möchten. Haken Sie sie unterwegs ab.",
+      goToMap: "Zur Karte",
       status: { synced: 'Auf dem Server gespeichert', local: 'Auf dem Telefon gespeichert', syncing: 'Synchronisiere…', checking: 'Verbinde…' },
     },
   },
   it: {
+    app: {
+      shortcuts: "Scorciatoie",
+      panelTabs: "Informazioni sul luogo",
+      tabArt: "Opere",
+      tabRoute: "Indicazioni",
+      tabs: { map: "Mappa", find: "Cerca", waypoints: "Tappe" },
+    },
     art: {
       eyebrow: 'Dalla collezione SMK',
       title: 'Opere in {room}',
@@ -188,10 +222,19 @@ export const featureMessages = {
       emptyTitle: 'Ancora nessuna tappa',
       emptyBody: 'Tocca “Salva come tappa” su una sala o un’opera per costruire qui il tuo percorso.',
       localNote: 'Il server non è disponibile al momento. Le tue tappe sono salvate su questo telefono e verranno inviate automaticamente al ritorno della connessione.',
+      intro: "Sale e opere che vuoi vedere. Spuntale mentre visiti.",
+      goToMap: "Vai alla mappa",
       status: { synced: 'Salvato sul server', local: 'Salvato sul telefono', syncing: 'Sincronizzazione…', checking: 'Connessione…' },
     },
   },
   sv: {
+    app: {
+      shortcuts: "Genvägar",
+      panelTabs: "Om platsen",
+      tabArt: "Verk",
+      tabRoute: "Vägbeskrivning",
+      tabs: { map: "Karta", find: "Sök", waypoints: "Waypoints" },
+    },
     art: {
       eyebrow: 'Från SMK:s samling',
       title: 'Verk i {room}',
@@ -235,10 +278,19 @@ export const featureMessages = {
       emptyTitle: 'Inga waypoints än',
       emptyBody: 'Tryck på ”Spara som waypoint” vid en sal eller ett verk så samlas din rutt här.',
       localNote: 'Servern är inte tillgänglig just nu. Dina waypoints är sparade på telefonen och skickas automatiskt när anslutningen är tillbaka.',
+      intro: "Salar och verk du vill se. Bocka av dem när du har sett dem.",
+      goToMap: "Gå till kartan",
       status: { synced: 'Sparad på servern', local: 'Sparad på telefonen', syncing: 'Synkroniserar…', checking: 'Ansluter…' },
     },
   },
   es: {
+    app: {
+      shortcuts: "Accesos rápidos",
+      panelTabs: "Sobre este lugar",
+      tabArt: "Obras",
+      tabRoute: "Cómo llegar",
+      tabs: { map: "Mapa", find: "Buscar", waypoints: "Paradas" },
+    },
     art: {
       eyebrow: 'De la colección del SMK',
       title: 'Obras en {room}',
@@ -282,10 +334,19 @@ export const featureMessages = {
       emptyTitle: 'Aún no hay paradas',
       emptyBody: 'Toca «Guardar como parada» en una sala o una obra para crear aquí tu ruta.',
       localNote: 'El servidor no está disponible ahora. Tus paradas están guardadas en este teléfono y se enviarán automáticamente cuando vuelva la conexión.',
+      intro: "Salas y obras que quieres ver. Márcalas a medida que las veas.",
+      goToMap: "Ir al mapa",
       status: { synced: 'Guardado en el servidor', local: 'Guardado en el teléfono', syncing: 'Sincronizando…', checking: 'Conectando…' },
     },
   },
   ru: {
+    app: {
+      shortcuts: "Быстрый доступ",
+      panelTabs: "Об этом месте",
+      tabArt: "Произведения",
+      tabRoute: "Как пройти",
+      tabs: { map: "Карта", find: "Поиск", waypoints: "Маршрут" },
+    },
     art: {
       eyebrow: 'Из коллекции SMK',
       title: 'Произведения: {room}',
@@ -329,6 +390,8 @@ export const featureMessages = {
       emptyTitle: 'Точек маршрута пока нет',
       emptyBody: 'Нажмите «Сохранить как точку маршрута» у зала или произведения, чтобы собрать здесь свой маршрут.',
       localNote: 'Сервер сейчас недоступен. Точки сохранены на этом телефоне и будут отправлены автоматически, когда появится соединение.',
+      intro: "Залы и произведения, которые вы хотите увидеть. Отмечайте их по ходу визита.",
+      goToMap: "Открыть карту",
       status: { synced: 'Сохранено на сервере', local: 'Сохранено на телефоне', syncing: 'Синхронизация…', checking: 'Подключение…' },
     },
   },

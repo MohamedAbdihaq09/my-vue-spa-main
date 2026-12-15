@@ -1,18 +1,35 @@
 <template>
-  <main class="page-content">
-    <section aria-labelledby="map-title">
+  <main class="page-content app-page">
+    <header class="app-intro" aria-labelledby="map-title">
       <p class="eyebrow">{{ t('map.eyebrow') }}</p>
-      <h1 id="map-title" class="page-title">{{ t('map.title') }}</h1>
+      <h1 id="map-title" class="app-title">{{ t('map.title') }}</h1>
       <p class="page-intro">{{ t('map.intro') }}</p>
-    </section>
+    </header>
 
-    <div class="section-heading">
-      <h2>{{ t('map.sectionTitle') }}</h2>
-      <span class="section-kicker">{{ t('map.sectionKicker') }}</span>
-    </div>
+    <!-- Genveje: faciliteter og samlinger med ét tryk -->
+    <nav class="quick-chips" :aria-label="t('app.shortcuts')">
+      <button
+        v-for="item in shortcuts"
+        :key="item.id"
+        class="quick-chip"
+        :class="{ 'is-selected': selectedPlaceId === item.id }"
+        type="button"
+        :aria-pressed="selectedPlaceId === item.id"
+        @click="selectPlace(item)"
+      >
+        <svg v-if="item.icon" class="quick-chip-icon" viewBox="-24 -24 48 48" aria-hidden="true">
+          <g class="map-icon" :class="`is-${item.icon}`">
+            <circle r="22" />
+            <MapIconGlyph :type="item.icon" />
+          </g>
+        </svg>
+        <span v-else class="quick-chip-dot" aria-hidden="true"></span>
+        {{ placeName(item.id) }}
+      </button>
+    </nav>
 
-    <section class="map-layout" :aria-label="t('map.ariaLabel')">
-      <div class="map-panel floor-plan-panel">
+    <section class="map-layout app-map" :aria-label="t('map.ariaLabel')">
+      <div class="map-panel floor-plan-panel map-stage">
         <div class="floor-tabs" role="tablist" :aria-label="t('map.levelsLabel')">
           <button
             v-for="level in levels"
@@ -196,83 +213,71 @@
         </div>
       </div>
 
-      <article v-if="selectedPlace" class="detail-card" aria-live="polite">
-        <div>
-          <p class="eyebrow">{{ placeCategory(selectedPlace) }}</p>
-          <h2>{{ placeName(selectedPlace.id) }}</h2>
-          <p class="muted-copy">{{ placeDescription(selectedPlace) }}</p>
-        </div>
-        <p class="detail-meta">{{ placeLocation(selectedPlace.id) }}</p>
+      <!-- Stedpanel: info, værker og vejvisning lige ved siden af / under kortet -->
+      <article v-if="selectedPlace" ref="panel" class="place-panel" aria-labelledby="place-title">
+        <header class="place-head">
+          <div class="place-head-text">
+            <p class="eyebrow">{{ placeCategory(selectedPlace) }}</p>
+            <h2 id="place-title">{{ placeName(selectedPlace.id) }}</h2>
+            <p class="place-location">{{ placeLocation(selectedPlace.id) }}</p>
+          </div>
+          <WaypointButton v-if="selectedPlace.levelId" :target="placeWaypoint(selectedPlace)" />
+        </header>
+
+        <p v-if="placeDescription(selectedPlace)" class="muted-copy place-description">{{ placeDescription(selectedPlace) }}</p>
         <p v-if="!onPlan.has(selectedPlace.id)" class="detail-meta">{{ t('map.notOnPlan') }}</p>
-        <div v-if="selectedPlace.levelId" class="detail-actions">
-          <WaypointButton :target="placeWaypoint(selectedPlace)" />
-          <a v-if="selectedRoomNumber" class="text-button" href="#room-art-title" @click.prevent="scrollToArt">
-            {{ t('art.jumpTo') }} ↓
-          </a>
+
+        <div v-if="selectedRoomNumber" class="segmented" role="tablist" :aria-label="t('app.panelTabs')">
+          <button
+            id="tab-art"
+            class="segmented-button"
+            :class="{ 'is-selected': panelTab === 'art' }"
+            type="button"
+            role="tab"
+            aria-controls="panel-art"
+            :aria-selected="panelTab === 'art'"
+            @click="panelTab = 'art'"
+          >
+            {{ t('app.tabArt') }}
+            <span v-if="artCount !== null" class="segmented-count">{{ artCount }}</span>
+          </button>
+          <button
+            id="tab-route"
+            class="segmented-button"
+            :class="{ 'is-selected': panelTab === 'route' }"
+            type="button"
+            role="tab"
+            aria-controls="panel-route"
+            :aria-selected="panelTab === 'route'"
+            @click="panelTab = 'route'"
+          >
+            {{ t('app.tabRoute') }}
+          </button>
         </div>
-        <div class="room-directions">
+
+        <!-- Værker i salen, hentet fra SMK's åbne API -->
+        <div v-if="selectedRoomNumber" v-show="panelTab === 'art'" id="panel-art" role="tabpanel" aria-labelledby="tab-art">
+          <RoomArtworks
+            :room-number="selectedRoomNumber"
+            :place-id="selectedPlace.id"
+            :level-id="selectedPlace.levelId"
+            @count="artCount = $event"
+          />
+        </div>
+
+        <div
+          v-show="!selectedRoomNumber || panelTab === 'route'"
+          id="panel-route"
+          class="room-directions"
+          :role="selectedRoomNumber ? 'tabpanel' : null"
+          :aria-labelledby="selectedRoomNumber ? 'tab-route' : null"
+        >
           <h3>{{ t('map.directionsTitle') }}</h3>
           <ol class="direction-list">
-            <li v-for="(step, index) in placeDirections(selectedPlace)" :key="index">
-              {{ step }}
-            </li>
+            <li v-for="(step, index) in directions" :key="index">{{ step }}</li>
           </ol>
         </div>
       </article>
-    </section>
-
-    <!-- Værker i den valgte sal, hentet fra SMK's åbne API. -->
-    <RoomArtworks
-      v-if="selectedRoomNumber"
-      ref="roomArt"
-      :room-number="selectedRoomNumber"
-      :place-id="selectedPlace.id"
-      :level-id="selectedPlace.levelId"
-      :level-name="levelName(selectedPlace.levelId)"
-    />
-
-    <WaypointList :describe-place="describePlace" @select="showWaypoint" />
-
-    <section aria-labelledby="zones-title">
-      <div class="section-heading">
-        <h2 id="zones-title">{{ t('map.zonesTitle') }}</h2>
-        <span class="section-kicker">{{ t('map.zonesKicker') }}</span>
-      </div>
-      <div class="facility-grid">
-        <button
-          v-for="(zone, index) in zones"
-          :key="zone.id"
-          class="facility-link"
-          :class="{ 'is-selected': selectedPlaceId === zone.id }"
-          type="button"
-          :aria-pressed="selectedPlaceId === zone.id"
-          @click="selectPlace(zone)"
-        >
-          <span class="facility-icon" aria-hidden="true">{{ index + 1 }}</span>
-          <span class="facility-name">{{ placeName(zone.id) }}</span>
-        </button>
-      </div>
-    </section>
-
-    <section aria-labelledby="facilities-title">
-      <div class="section-heading">
-        <h2 id="facilities-title">{{ t('map.facilitiesTitle') }}</h2>
-        <span class="section-kicker">{{ t('map.facilitiesKicker') }}</span>
-      </div>
-      <div class="facility-grid">
-        <button
-          v-for="(facility, index) in facilities"
-          :key="facility.id"
-          class="facility-link"
-          :class="{ 'is-selected': selectedPlaceId === facility.id }"
-          type="button"
-          :aria-pressed="selectedPlaceId === facility.id"
-          @click="selectPlace(facility)"
-        >
-          <span class="facility-icon" aria-hidden="true">{{ index + 1 }}</span>
-          <span class="facility-name">{{ placeName(facility.id) }}</span>
-        </button>
-      </div>
     </section>
 
     <GettingHereMap />
@@ -289,13 +294,13 @@
 
 <script>
 import { h } from 'vue'
-import { mapState, mapActions } from 'pinia'
-import { t } from '../i18n.js'
+import { mapState } from 'pinia'
+import { t, locale } from '../i18n.js'
 import GettingHereMap from '../components/GettingHereMap.vue'
 import RoomArtworks from '../components/RoomArtworks.vue'
 import WaypointButton from '../components/WaypointButton.vue'
-import WaypointList from '../components/WaypointList.vue'
 import { useWaypointStore } from '../stores/waypoints.js'
+import { fetchDirections } from '../services/waypointApi.js'
 import { VIEWBOX, levels, zones, facilities, places, DEFAULT_PLACE } from '../data/smkFloorPlans.js'
 
 // The level with the main entrance (Forhal).
@@ -357,7 +362,7 @@ const MapIconGlyph = {
 
 export default {
   name: 'MuseumMapView',
-  components: { GettingHereMap, MapIconGlyph, RoomArtworks, WaypointButton, WaypointList },
+  components: { GettingHereMap, MapIconGlyph, RoomArtworks, WaypointButton },
   data() {
     return {
       levels,
@@ -371,6 +376,9 @@ export default {
       maxZoom: MAX_ZOOM,
       dragging: false,
       hintVisible: false,
+      panelTab: 'art', // 'art' | 'route'
+      artCount: null,
+      dbDirections: [], // vejvisning fra databasen (DirectionStep), hvis den findes
     }
   },
   created() {
@@ -387,7 +395,6 @@ export default {
   },
   mounted() {
     this.applyView()
-    this.initWaypoints()
   },
   beforeUnmount() {
     cancelAnimationFrame(this.raf)
@@ -395,9 +402,25 @@ export default {
   },
   computed: {
     ...mapState(useWaypointStore, { waypointPlaceIds: 'placeIds' }),
+    currentLang() {
+      return locale.value
+    },
     // Rum på denne etage, som har mindst ét waypoint.
     waypointRooms() {
       return this.currentLevel.rooms.filter((room) => this.waypointPlaceIds.has(room.placeId))
+    },
+    // Genveje over kortet: faciliteter med ikon, derefter samlingerne.
+    shortcuts() {
+      const icons = { restrooms: 'wc', cafe: 'cafe', shop: 'shop' }
+      return [
+        ...this.facilities.map((place) => ({ ...place, icon: icons[place.id] ?? null })),
+        ...this.zones.map((place) => ({ ...place, icon: null })),
+      ]
+    },
+    // Vejvisning: fra databasen, hvis den har trin til stedet, ellers appens egne tekster.
+    directions() {
+      if (!this.selectedPlace) return []
+      return this.dbDirections.length ? this.dbDirections : this.placeDirections(this.selectedPlace)
     },
     // Kun nummererede sale har værker i SMK's API ("Sal 204").
     selectedRoomNumber() {
@@ -437,9 +460,18 @@ export default {
       this.resetView(false)
       this.$nextTick(this.applyView)
     },
-    selectedPlaceId(id) {
-      // When zoomed in, bring a room picked from the lists into view.
-      if (this.zoom > MIN_ZOOM) this.$nextTick(() => this.revealRoom(id))
+    selectedPlaceId: {
+      handler(id, previous) {
+        // When zoomed in, bring a room picked from the lists into view.
+        if (previous && this.zoom > MIN_ZOOM) this.$nextTick(() => this.revealRoom(id))
+        this.panelTab = 'art'
+        this.artCount = null
+        this.loadDirections()
+      },
+      immediate: true,
+    },
+    currentLang() {
+      this.loadDirections()
     },
     '$route.query.place': {
       handler(placeId) {
@@ -454,7 +486,6 @@ export default {
   },
   methods: {
     t,
-    ...mapActions(useWaypointStore, { initWaypoints: 'init' }),
 
     // ---------------------------------------------------------------- waypoints & værker
     placeWaypoint(place) {
@@ -466,22 +497,15 @@ export default {
         title: this.placeName(place.id),
       }
     },
-    describePlace(placeId) {
-      const place = this.placesById.get(placeId)
-      if (!place) return ''
-      const name = this.placeName(placeId)
-      const level = place.levelId ? this.levelName(place.levelId) : ''
-      return level ? `${name} · ${level}` : name
-    },
-    showWaypoint(placeId) {
-      this.selectPlaceById(placeId)
-      this.$nextTick(() => {
-        this.$refs.viewport?.scrollIntoView?.({ behavior: this.reducedMotion ? 'auto' : 'smooth', block: 'center' })
-      })
-    },
-    scrollToArt() {
-      const el = this.$refs.roomArt?.$el
-      el?.scrollIntoView?.({ behavior: this.reducedMotion ? 'auto' : 'smooth', block: 'start' })
+    async loadDirections() {
+      const id = this.selectedPlaceId
+      this.dbDirections = []
+      const lang = locale.value
+      const steps = await fetchDirections(id, lang)
+      // Ignorér svaret, hvis gæsten har valgt et andet sted imens. Har databasen kun
+      // trinene på et andet sprog (fx engelsk), bruger vi appens egne oversatte tekster.
+      if (id !== this.selectedPlaceId || !steps.length || steps[0].language !== lang) return
+      this.dbDirections = steps.map((step) => step.text)
     },
 
     // i18n lookup with a fallback when the key is missing (t() returns the key).

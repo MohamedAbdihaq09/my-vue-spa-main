@@ -3,6 +3,7 @@ import MuseumShell from '../components/MuseumShell.vue'
 import MuseumMapView from '../views/MuseumMapView.vue'
 import QuoteView from '../views/QuoteView.vue'
 import WayfinderView from '../views/WayfinderView.vue'
+import WaypointsView from '../views/WaypointsView.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -22,6 +23,11 @@ const router = createRouter({
           component: WayfinderView,
         },
         {
+          path: 'waypoints',
+          name: 'waypoints',
+          component: WaypointsView,
+        },
+        {
           path: 'quote',
           name: 'quote',
           component: QuoteView,
@@ -29,6 +35,12 @@ const router = createRouter({
       ],
     },
   ],
+  // Ny side starter i toppen; samme side med ny ?place= bliver hvor den er.
+  scrollBehavior(to, from, saved) {
+    if (saved) return saved
+    if (to.name !== from.name) return { top: 0 }
+    return false
+  },
 })
 
 export default router

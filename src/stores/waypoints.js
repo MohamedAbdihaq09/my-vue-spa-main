@@ -12,6 +12,7 @@
 
 import { defineStore } from 'pinia'
 import { waypointApi, ServerUnavailableError } from '../services/waypointApi.js'
+import { locale } from '../i18n.js'
 
 const STORAGE_KEY = 'smk-waypoints-v1'
 const VISITOR_KEY = 'smk-visitor-id'
@@ -58,12 +59,16 @@ export function waypointKey({ placeId, objectNumber }) {
 function toServer(item, visitor) {
   return {
     visitorId: visitor,
+    lang: locale.value,
     placeId: item.placeId,
     levelId: item.levelId ?? null,
     roomNumber: item.roomNumber ?? null,
     objectNumber: item.objectNumber ?? null,
     title: item.title,
     artist: item.artist ?? null,
+    // Bruges af MySQL til at gemme værket og kunstnerne (Artwork, Artist, ArtworkArtist)
+    year: item.year ?? null,
+    artists: item.artists ?? [],
     imageUrl: item.imageUrl ?? null,
     visited: Boolean(item.visited),
     note: item.note ?? null,
@@ -143,7 +148,7 @@ export const useWaypointStore = defineStore('waypoints', {
       this.syncing = true
       try {
         await this.pushPending()
-        const serverItems = await waypointApi.list(this.visitorId)
+        const serverItems = await waypointApi.list(this.visitorId, locale.value)
         // Behold lokale waypoints, som (af en eller anden grund) stadig ikke er sendt.
         const stillLocal = this.items.filter((item) => item.pending === 'create')
         const keys = new Set(serverItems.map(waypointKey))
@@ -208,6 +213,8 @@ export const useWaypointStore = defineStore('waypoints', {
         objectNumber: target.objectNumber ?? null,
         title: target.title,
         artist: target.artist ?? null,
+        year: target.year ?? null,
+        artists: target.artists ?? [],
         imageUrl: target.imageUrl ?? null,
         visited: false,
         note: null,

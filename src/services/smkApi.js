@@ -97,6 +97,8 @@ function pickArtists(production) {
         name: p.creator,
         lifespan: born && died ? `${born}–${died}` : born ? `f. ${born}` : '',
         nationality: p.creator_nationality ?? '',
+        birthYear: born,
+        deathYear: died,
       }
     })
 }
