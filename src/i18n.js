@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { featureMessages } from './i18n.features.js'
 
 export const locale = ref('en')
 
@@ -1587,8 +1588,10 @@ export function t(key, values = {}) {
   const message =
     getMessage(messages[locale.value], key) ??
     getMessage(interfaceMessages[locale.value], key) ??
+    getMessage(featureMessages[locale.value], key) ??
     getMessage(messages.en, key) ??
     getMessage(interfaceMessages.en, key) ??
+    getMessage(featureMessages.en, key) ??
     key
 
   return typeof message === 'string'

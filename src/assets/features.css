@@ -1,0 +1,852 @@
+/* ─────────────────────────────────────────────────────────────
+   Værker fra SMK's API og waypoints.
+   Bygger på de eksisterende tokens i style.css (--copper, --line …),
+   så det ligner resten af appen: sort/hvid, rolig, kobber som accent.
+   ───────────────────────────────────────────────────────────── */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- Knapper ------------------------------------------------------------ */
+
+.secondary-button,
+.waypoint-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid var(--charcoal);
+  background: var(--paper);
+  color: var(--charcoal);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.secondary-button:hover,
+.waypoint-button:hover {
+  background: var(--charcoal);
+  color: var(--paper);
+}
+
+.waypoint-button.is-saved {
+  border-color: var(--copper);
+  background: var(--soft-copper);
+  color: var(--charcoal);
+}
+
+.waypoint-button.is-saved:hover {
+  background: #ead9c6;
+  color: var(--charcoal);
+}
+
+.waypoint-button.is-compact {
+  width: 40px;
+  min-height: 40px;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  border-color: var(--line);
+  box-shadow: 0 4px 14px rgb(31 31 31 / 12%);
+}
+
+.waypoint-button-icon {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.waypoint-button-icon .is-filled {
+  fill: var(--copper);
+  stroke: var(--copper);
+}
+
+.waypoint-button.is-saved .waypoint-check {
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.text-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--charcoal);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--copper);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.text-button:hover {
+  color: var(--copper);
+}
+
+.icon-button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  border-color: var(--charcoal);
+  color: var(--charcoal);
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  margin-top: 20px;
+}
+
+/* ---- Værker i salen ----------------------------------------------------- */
+
+.room-art {
+  scroll-margin-top: 24px;
+}
+
+.room-art .section-heading > div > h2 {
+  margin-top: 10px;
+}
+
+.room-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, auto)) minmax(0, 1fr);
+  gap: 1px;
+  margin-bottom: 20px;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+
+.room-stat {
+  display: flex;
+  min-height: 88px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px 22px;
+  background: var(--paper);
+}
+
+.room-stat.is-wide {
+  min-width: 0;
+}
+
+.room-stat.is-full {
+  grid-column: 1 / -1;
+  min-height: 0;
+}
+
+.room-stat-value {
+  font-family: var(--serif);
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.room-stat-label {
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.room-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.room-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  background: var(--sand);
+  font-size: 0.78rem;
+}
+
+.room-chip b {
+  color: var(--copper);
+  font-weight: 700;
+}
+
+.room-chip.is-more {
+  color: var(--muted);
+}
+
+/* Kort-gitter: faste billedformater, så intet hopper, mens billeder hentes. */
+.art-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 16px;
+  min-height: 300px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.art-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.art-card:not(.is-skeleton):hover {
+  border-color: var(--charcoal);
+  box-shadow: var(--shadow);
+}
+
+.art-card-open {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.art-card-open:focus-visible {
+  outline: 3px solid var(--copper);
+  outline-offset: 2px;
+}
+
+.art-card-media {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #efece7;
+}
+
+.art-card-image,
+.artwork-dialog-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.art-card-image {
+  position: absolute;
+  inset: 0;
+  padding: 12px;
+}
+
+.art-card-image.is-loaded,
+.artwork-dialog-image.is-loaded {
+  opacity: 1;
+}
+
+.art-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px 16px;
+}
+
+.art-card-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.art-card-meta {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.art-card-meta.is-date {
+  color: var(--charcoal);
+}
+
+.art-card-save {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.artwork-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    repeating-linear-gradient(45deg, transparent 0 9px, rgb(31 31 31 / 4%) 9px 10px),
+    #efece7;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.artwork-placeholder.is-large {
+  position: relative;
+  min-height: 280px;
+}
+
+.art-state {
+  display: flex;
+  min-height: 220px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  padding: 28px;
+  border: 1px dashed var(--line);
+  background: var(--paper);
+}
+
+.art-state .primary-button {
+  margin-top: 12px;
+}
+
+.art-state-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.3rem;
+}
+
+.art-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.art-source {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.art-source a {
+  margin-left: 6px;
+  color: var(--charcoal);
+  text-decoration-color: var(--copper);
+  text-underline-offset: 3px;
+}
+
+/* Skeletter mens der hentes */
+.skeleton-line,
+.art-card.is-skeleton .art-card-media {
+  display: block;
+  background: linear-gradient(90deg, #eeebe6 0%, #f7f5f2 50%, #eeebe6 100%);
+  background-size: 200% 100%;
+}
+
+.skeleton-line {
+  width: 70%;
+  height: 10px;
+}
+
+.skeleton-line.is-big {
+  width: 45%;
+  height: 18px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-line,
+  .art-card.is-skeleton .art-card-media {
+    animation: skeleton 1.4s ease-in-out infinite;
+  }
+
+  .art-card:not(.is-skeleton):hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art-card-image,
+  .artwork-dialog-image {
+    transition: none;
+  }
+}
+
+@keyframes skeleton {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* ---- Dialog med ét værk -------------------------------------------------- */
+
+.artwork-dialog {
+  width: min(980px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  background: var(--paper);
+  color: var(--charcoal);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 35%);
+}
+
+.artwork-dialog::backdrop {
+  background: rgb(15 15 15 / 72%);
+  backdrop-filter: blur(3px);
+}
+
+.artwork-dialog-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+
+.artwork-dialog-close {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.artwork-dialog-close:hover {
+  border-color: var(--charcoal);
+}
+
+.artwork-dialog-figure {
+  display: grid;
+  max-height: calc(100dvh - 32px);
+  min-height: 320px;
+  margin: 0;
+  padding: 24px;
+  place-items: center;
+  background: #efece7;
+}
+
+.artwork-dialog-image {
+  max-height: calc(100dvh - 80px);
+}
+
+.artwork-dialog-body {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: clamp(24px, 4vw, 40px);
+  padding-right: clamp(24px, 4vw, 64px);
+}
+
+.artwork-dialog-body h2 {
+  margin: 12px 0 8px;
+  font-family: var(--serif);
+  font-size: clamp(1.5rem, 3vw, 2.1rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.artwork-dialog-artist {
+  margin: 0 0 20px;
+  font-weight: 600;
+}
+
+.artwork-lifespan {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.artwork-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 18px;
+  margin: 0 0 20px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.85rem;
+}
+
+.artwork-facts dt {
+  color: var(--muted);
+}
+
+.artwork-facts dd {
+  margin: 0;
+}
+
+.artwork-description {
+  color: #3d3934;
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.artwork-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: center;
+  margin-top: 24px;
+}
+
+.artwork-link {
+  color: var(--charcoal);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration-color: var(--copper);
+  text-underline-offset: 4px;
+}
+
+.artwork-rights {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+/* ---- Waypoints ---------------------------------------------------------- */
+
+.waypoints-panel {
+  padding: clamp(20px, 3.5vw, 30px);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+.sync-pill {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.sync-pill.is-synced .sync-dot {
+  background: #2f7d4f;
+}
+
+.sync-pill.is-local .sync-dot {
+  background: var(--copper);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sync-pill.is-syncing .sync-dot,
+  .sync-pill.is-checking .sync-dot {
+    animation: pulse 1s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.3;
+  }
+}
+
+.waypoints-progress {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.progress-track {
+  height: 4px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--copper);
+  transition: width 300ms ease;
+}
+
+.waypoint-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.waypoint-item {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto auto;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.waypoint-item.is-visited {
+  background: var(--sand);
+}
+
+.waypoint-item.is-visited .waypoint-title {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--copper);
+}
+
+.waypoint-thumb {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  place-items: center;
+  background: var(--soft-copper);
+  color: var(--copper);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.waypoint-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.waypoint-text {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.waypoint-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.waypoint-meta {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.waypoint-local {
+  color: var(--copper);
+}
+
+.waypoint-visited {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.waypoint-visited input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--copper);
+}
+
+.waypoint-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.waypoints-empty {
+  padding: 8px 0;
+}
+
+.waypoints-note {
+  margin: 16px 0 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--copper);
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+/* Animation når waypoints tilføjes/fjernes */
+.waypoint-enter-from,
+.waypoint-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.waypoint-enter-active,
+.waypoint-leave-active,
+.waypoint-move {
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.waypoint-leave-active {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waypoint-enter-active,
+  .waypoint-leave-active,
+  .waypoint-move,
+  .progress-fill {
+    transition: none;
+  }
+}
+
+/* Nål på kortet */
+.waypoint-marker path {
+  fill: var(--map-accent, #f2b544);
+  stroke: var(--map-bg, #0b0b0c);
+  stroke-width: 2;
+}
+
+.waypoint-marker circle {
+  fill: var(--map-bg, #0b0b0c);
+}
+
+.waypoints-panel,
+.waypoint-list {
+  position: relative;
+}
+
+/* ---- Mobil -------------------------------------------------------------- */
+
+@media (max-width: 760px) {
+  .room-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .room-stat.is-wide {
+    grid-column: 1 / -1;
+  }
+
+  .room-stat {
+    min-height: 76px;
+    padding: 14px 16px;
+  }
+
+  .artwork-dialog-inner {
+    grid-template-columns: 1fr;
+  }
+
+  .artwork-dialog-figure {
+    min-height: 220px;
+    max-height: 48dvh;
+  }
+
+  .artwork-dialog-image {
+    max-height: calc(48dvh - 48px);
+  }
+
+  .artwork-dialog-body {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .artwork-dialog {
+    overflow-y: auto;
+  }
+
+  .waypoint-item {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+
+  .waypoint-thumb {
+    width: 44px;
+    height: 44px;
+  }
+
+  .waypoint-visited {
+    grid-column: 2;
+    min-height: 32px;
+  }
+
+  .waypoint-actions {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 480px) {
+  .art-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .art-card-body {
+    padding: 10px 12px 12px;
+  }
+
+  .art-card-title {
+    font-size: 0.95rem;
+  }
+
+  .room-stat-value {
+    font-size: 1.25rem;
+  }
+
+  .waypoint-actions .text-button {
+    min-height: 32px;
+    font-size: 0.75rem;
+  }
+}

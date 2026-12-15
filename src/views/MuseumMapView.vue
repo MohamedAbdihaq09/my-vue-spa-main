@@ -93,7 +93,7 @@
                 v-for="room in orderedRooms"
                 :key="room.placeId"
                 class="floor-room"
-                :class="{ 'is-selected': selectedPlaceId === room.placeId }"
+                :class="{ 'is-selected': selectedPlaceId === room.placeId, 'has-waypoint': waypointPlaceIds.has(room.placeId) }"
                 :data-place="room.placeId"
                 role="button"
                 tabindex="0"
@@ -123,6 +123,19 @@
                 >
                   {{ roomLabel(room) }}
                 </text>
+              </g>
+
+              <!-- Waypoint-markører: en lille nål over sale, gæsten har gemt. -->
+              <g aria-hidden="true">
+                <g
+                  v-for="room in waypointRooms"
+                  :key="`wp-${room.placeId}`"
+                  class="waypoint-marker"
+                  :transform="`translate(${room.x} ${room.y - labelSize(room) * 0.95 - 12})`"
+                >
+                  <path d="M0 10C-5 4 -8 0 -8 -4A8 8 0 0 1 8 -4C8 0 5 4 0 10Z" />
+                  <circle cy="-4" r="3" />
+                </g>
               </g>
 
               <g
@@ -171,6 +184,15 @@
             </svg>
             <span>{{ t(`map.legend.${type}`) }}</span>
           </span>
+          <span v-if="waypointRooms.length" class="legend-icon">
+            <svg class="legend-icon-svg" viewBox="-12 -14 24 26" aria-hidden="true">
+              <g class="waypoint-marker">
+                <path d="M0 10C-5 4 -8 0 -8 -4A8 8 0 0 1 8 -4C8 0 5 4 0 10Z" />
+                <circle cy="-4" r="3" />
+              </g>
+            </svg>
+            <span>{{ t('waypoints.legend') }}</span>
+          </span>
         </div>
       </div>
 
@@ -182,6 +204,12 @@
         </div>
         <p class="detail-meta">{{ placeLocation(selectedPlace.id) }}</p>
         <p v-if="!onPlan.has(selectedPlace.id)" class="detail-meta">{{ t('map.notOnPlan') }}</p>
+        <div v-if="selectedPlace.levelId" class="detail-actions">
+          <WaypointButton :target="placeWaypoint(selectedPlace)" />
+          <a v-if="selectedRoomNumber" class="text-button" href="#room-art-title" @click.prevent="scrollToArt">
+            {{ t('art.jumpTo') }} ↓
+          </a>
+        </div>
         <div class="room-directions">
           <h3>{{ t('map.directionsTitle') }}</h3>
           <ol class="direction-list">
@@ -192,6 +220,18 @@
         </div>
       </article>
     </section>
+
+    <!-- Værker i den valgte sal, hentet fra SMK's åbne API. -->
+    <RoomArtworks
+      v-if="selectedRoomNumber"
+      ref="roomArt"
+      :room-number="selectedRoomNumber"
+      :place-id="selectedPlace.id"
+      :level-id="selectedPlace.levelId"
+      :level-name="levelName(selectedPlace.levelId)"
+    />
+
+    <WaypointList :describe-place="describePlace" @select="showWaypoint" />
 
     <section aria-labelledby="zones-title">
       <div class="section-heading">
@@ -249,8 +289,13 @@
 
 <script>
 import { h } from 'vue'
+import { mapState, mapActions } from 'pinia'
 import { t } from '../i18n.js'
 import GettingHereMap from '../components/GettingHereMap.vue'
+import RoomArtworks from '../components/RoomArtworks.vue'
+import WaypointButton from '../components/WaypointButton.vue'
+import WaypointList from '../components/WaypointList.vue'
+import { useWaypointStore } from '../stores/waypoints.js'
 import { VIEWBOX, levels, zones, facilities, places, DEFAULT_PLACE } from '../data/smkFloorPlans.js'
 
 // The level with the main entrance (Forhal).
@@ -312,7 +357,7 @@ const MapIconGlyph = {
 
 export default {
   name: 'MuseumMapView',
-  components: { GettingHereMap, MapIconGlyph },
+  components: { GettingHereMap, MapIconGlyph, RoomArtworks, WaypointButton, WaypointList },
   data() {
     return {
       levels,
@@ -342,12 +387,22 @@ export default {
   },
   mounted() {
     this.applyView()
+    this.initWaypoints()
   },
   beforeUnmount() {
     cancelAnimationFrame(this.raf)
     clearTimeout(this.hintTimer)
   },
   computed: {
+    ...mapState(useWaypointStore, { waypointPlaceIds: 'placeIds' }),
+    // Rum på denne etage, som har mindst ét waypoint.
+    waypointRooms() {
+      return this.currentLevel.rooms.filter((room) => this.waypointPlaceIds.has(room.placeId))
+    },
+    // Kun nummererede sale har værker i SMK's API ("Sal 204").
+    selectedRoomNumber() {
+      return this.selectedPlace?.kind === 'room' ? this.selectedPlace.number : null
+    },
     placesById() {
       return new Map(places.map((place) => [place.id, place]))
     },
@@ -399,6 +454,35 @@ export default {
   },
   methods: {
     t,
+    ...mapActions(useWaypointStore, { initWaypoints: 'init' }),
+
+    // ---------------------------------------------------------------- waypoints & værker
+    placeWaypoint(place) {
+      return {
+        placeId: place.id,
+        levelId: place.levelId,
+        roomNumber: place.number ?? null,
+        objectNumber: null,
+        title: this.placeName(place.id),
+      }
+    },
+    describePlace(placeId) {
+      const place = this.placesById.get(placeId)
+      if (!place) return ''
+      const name = this.placeName(placeId)
+      const level = place.levelId ? this.levelName(place.levelId) : ''
+      return level ? `${name} · ${level}` : name
+    },
+    showWaypoint(placeId) {
+      this.selectPlaceById(placeId)
+      this.$nextTick(() => {
+        this.$refs.viewport?.scrollIntoView?.({ behavior: this.reducedMotion ? 'auto' : 'smooth', block: 'center' })
+      })
+    },
+    scrollToArt() {
+      const el = this.$refs.roomArt?.$el
+      el?.scrollIntoView?.({ behavior: this.reducedMotion ? 'auto' : 'smooth', block: 'start' })
+    },
 
     // i18n lookup with a fallback when the key is missing (t() returns the key).
     tx(key, fallback, params) {

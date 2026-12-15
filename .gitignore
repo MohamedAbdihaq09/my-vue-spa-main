@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Lokal SQLite-database til waypoints
+server/data/
+.env
