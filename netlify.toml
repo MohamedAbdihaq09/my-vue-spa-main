@@ -1,0 +1,23 @@
+# Netlify: bygger Vue-appen og serverer dist/ som en statisk side.
+[build]
+  command = "npm run build"
+  publish = "dist"
+ 
+[build.environment]
+  NODE_VERSION = "22"
+ 
+# 1) /api sendes videre til backend (Node-serveren). Skift adressen til jeres egen.
+#    Fjern denne blok, hvis I ikke har en hosted backend – så gemmer appen bare lokalt.
+[[redirects]]
+  from = "/api/*"
+  to = "https://DIN-BACKEND.onrender.com/api/:splat"
+  status = 200
+  force = true
+ 
+# 2) Alle andre adresser (/waypoints, /find, QR-links) går til index.html,
+#    så Vue Router kan vise den rigtige side.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+ 
