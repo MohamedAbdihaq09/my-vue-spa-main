@@ -28,13 +28,11 @@
 
     <div v-else-if="status === 'error'" class="art-state" role="alert">
       <p class="art-state-title">{{ t('art.errorTitle') }}</p>
-      <p class="muted-copy">{{ t('art.errorBody') }}</p>
       <button class="primary-button" type="button" @click="load(true)">{{ t('art.retry') }}</button>
     </div>
 
     <div v-else-if="status === 'ready' && !artworks.length" class="art-state">
       <p class="art-state-title">{{ t('art.emptyTitle') }}</p>
-      <p class="muted-copy">{{ t('art.emptyBody', { room: roomLabel }) }}</p>
     </div>
 
     <ul v-else-if="status === 'ready' && withImage.length" class="art-grid" role="list">
@@ -71,7 +69,6 @@
     <!-- Værker uden foto: en rolig liste i stedet for tomme kort -->
     <section v-if="status === 'ready' && withoutImage.length" class="art-nophoto" aria-labelledby="art-nophoto-title">
       <h3 id="art-nophoto-title">{{ t('art.withoutImageTitle', { count: withoutImage.length }) }}</h3>
-      <p class="muted-copy">{{ t('art.withoutImageBody') }}</p>
       <ul class="art-nophoto-list" role="list">
         <li v-for="art in withoutImage" :key="art.objectNumber" class="art-nophoto-item">
           <button class="art-nophoto-open" type="button" @click="activeArtwork = art">
