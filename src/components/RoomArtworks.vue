@@ -38,17 +38,18 @@
     </div>
 
     <ul v-else-if="status === 'ready' && withImage.length" class="art-grid" role="list">
-      <li v-for="art in visibleArtworks" :key="art.objectNumber" class="art-card">
+      <li v-for="(art, index) in visibleArtworks" :key="art.objectNumber" class="art-card">
         <button class="art-card-open" type="button" @click="activeArtwork = art">
-          <span class="art-card-media">
+          <!-- Skinner (is-waiting), indtil billedet er hentet – SMK's billedserver kan være langsom -->
+          <span class="art-card-media" :class="{ 'is-waiting': !loaded[art.objectNumber] }">
             <img
               class="art-card-image"
-              :src="art.thumbnail"
+              :src="useFallback[art.objectNumber] ? art.thumbnailFallback : art.thumbnail"
               alt=""
-              loading="lazy"
+              :loading="index < 4 ? 'eager' : 'lazy'"
               decoding="async"
               @load="checkImage(art.objectNumber, $event)"
-              @error="markFailed(art.objectNumber)"
+              @error="onImageError(art)"
             />
           </span>
           <span class="art-card-body">
@@ -120,6 +121,8 @@ export default {
       activeArtwork: null,
       visibleCount: PAGE_SIZE,
       failed: {},
+      loaded: {},
+      useFallback: {},
     }
   },
   computed: {
@@ -162,6 +165,8 @@ export default {
       this.activeArtwork = null
       this.visibleCount = PAGE_SIZE
       this.failed = {}
+      this.loaded = {}
+      this.useFallback = {}
       this.load()
     },
     async load(force = false) {
@@ -192,6 +197,16 @@ export default {
     checkImage(id, event) {
       const img = event.target
       if (img.naturalWidth < 40 || img.naturalHeight < 40) this.markFailed(id)
+      else this.loaded = { ...this.loaded, [id]: true }
+    },
+    // Fejler den lille udgave, prøver vi SMK's egen miniature, før værket ryger på listen.
+    onImageError(art) {
+      const id = art.objectNumber
+      if (!this.useFallback[id] && art.thumbnailFallback && art.thumbnailFallback !== art.thumbnail) {
+        this.useFallback = { ...this.useFallback, [id]: true }
+        return
+      }
+      this.markFailed(id)
     },
     markFailed(id) {
       this.failed = { ...this.failed, [id]: true }

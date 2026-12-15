@@ -357,6 +357,25 @@
   white-space: nowrap;
 }
 
+/* Billeder må aldrig være skjulte. En ældre regel i features.css gav dem
+   opacity: 0, indtil klassen is-loaded blev sat – den bruges ikke længere. */
+.art-card-image,
+.artwork-dialog-image {
+  opacity: 1;
+}
+
+/* Mens SMK's billedserver arbejder: rolig skinnende flade i stedet for et tomt felt */
+.art-card-media.is-waiting {
+  background: linear-gradient(90deg, #eeebe6 0%, #f7f5f2 50%, #eeebe6 100%);
+  background-size: 200% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .art-card-media.is-waiting {
+    animation: skeleton 1.4s ease-in-out infinite;
+  }
+}
+
 /* Værker uden foto: kompakt liste under billederne */
 .art-nophoto {
   margin-top: 22px;

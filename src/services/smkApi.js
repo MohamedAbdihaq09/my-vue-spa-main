@@ -137,6 +137,15 @@ function pickDescription(item) {
   return label?.text ?? ''
 }
 
+// SMK's billeder er IIIF-adresser: …/full/<størrelse>/0/default.jpg
+// Vi beder om en lille udgave til kortene – serveren skal så regne langt mindre.
+function iiifResize(url, size) {
+  if (!url) return ''
+  return /\/full\/[^/]+\/0\/default\.jpg$/.test(url)
+    ? url.replace(/\/full\/[^/]+\/0\/default\.jpg$/, `/full/${size}/0/default.jpg`)
+    : url
+}
+
 function largeImage(item) {
   // IIIF giver et passende stort billede i stedet for den fulde original.
   if (item.image_iiif_id) return `${item.image_iiif_id}/full/!1200,1200/0/default.jpg`
@@ -161,7 +170,10 @@ export function normalizeArtwork(item, lang) {
     dimensions: pickDimensions(item.dimensions),
     description: pickDescription(item),
     location: item.current_location_name ?? '',
-    thumbnail: item.has_image === false ? '' : (item.image_thumbnail ?? ''),
+    // Lille billede (ca. 400 px) til kortene; det store hentes først i dialogen.
+    thumbnail: item.has_image === false ? '' : iiifResize(item.image_thumbnail ?? '', '!400,'),
+    // SMK's egen miniature, hvis den lille udgave skulle fejle
+    thumbnailFallback: item.has_image === false ? '' : (item.image_thumbnail ?? ''),
     image: item.has_image === false ? '' : largeImage(item),
     aspectRatio: width && height ? width / height : null,
     publicDomain: Boolean(item.public_domain),

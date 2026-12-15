@@ -100,9 +100,12 @@ export default {
     artwork: {
       handler(value, previous) {
         if (value?.objectNumber !== previous?.objectNumber) {
-          this.imageSrc = value ? value.image || value.thumbnail || '' : ''
+          // Vis først det lille billede (som kortet allerede har hentet), og skift
+          // til det store, når det er hentet i baggrunden. Så er dialogen aldrig tom.
+          this.imageSrc = value ? value.thumbnail || value.image || '' : ''
           this.imageLoaded = false
           this.imageFailed = false
+          if (value?.image && value.image !== value.thumbnail) this.preloadLarge(value)
         }
         this.$nextTick(() => {
           const dialog = this.$refs.dialog
@@ -123,6 +126,17 @@ export default {
       // Klik uden for indholdet (på selve <dialog>-baggrunden) lukker.
       if (event.target === this.$refs.dialog) this.close()
     },
+    preloadLarge(artwork) {
+      const img = new Image()
+      img.onload = () => {
+        // Kun hvis gæsten stadig ser på samme værk
+        if (this.artwork?.objectNumber === artwork.objectNumber && img.naturalWidth >= 40) {
+          this.imageSrc = artwork.image
+          this.imageFailed = false
+        }
+      }
+      img.src = artwork.image
+    },
     onImageLoad(event) {
       // Et billede på få pixels er en tom pladsholder fra serveren.
       if (event.target.naturalWidth < 40 || event.target.naturalHeight < 40) return this.onImageError()
@@ -130,7 +144,7 @@ export default {
     },
     onImageError() {
       // IIIF-billedet fejlede: prøv miniaturen, ellers vis pladsholder.
-      const fallback = this.artwork?.thumbnail
+      const fallback = this.artwork?.thumbnailFallback || this.artwork?.thumbnail
       if (fallback && this.imageSrc !== fallback) {
         this.imageLoaded = false
         this.imageSrc = fallback
