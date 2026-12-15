@@ -18,7 +18,7 @@
           :src="imageSrc"
           :alt="artwork.title"
           decoding="async"
-          @load="imageLoaded = true"
+          @load="onImageLoad"
           @error="onImageError"
         />
         <div v-else class="artwork-placeholder is-large" aria-hidden="true">
@@ -122,6 +122,11 @@ export default {
     onBackdropClick(event) {
       // Klik uden for indholdet (på selve <dialog>-baggrunden) lukker.
       if (event.target === this.$refs.dialog) this.close()
+    },
+    onImageLoad(event) {
+      // Et billede på få pixels er en tom pladsholder fra serveren.
+      if (event.target.naturalWidth < 40 || event.target.naturalHeight < 40) return this.onImageError()
+      this.imageLoaded = true
     },
     onImageError() {
       // IIIF-billedet fejlede: prøv miniaturen, ellers vis pladsholder.

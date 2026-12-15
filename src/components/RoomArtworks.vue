@@ -4,6 +4,7 @@
     <div v-if="status === 'ready' && artworks.length" class="art-summary">
       <p class="art-summary-line">
         <strong>{{ summary.count }} {{ summary.count === 1 ? t('art.countOne') : t('art.count') }}</strong>
+        <span v-if="withoutImage.length"> · {{ t('art.withImageCount', { count: withImage.length }) }}</span>
         <span v-if="summary.period"> · {{ summary.period }}</span>
         <span> · {{ summary.artists.length }} {{ summary.artists.length === 1 ? t('art.artistsOne') : t('art.artists') }}</span>
       </p>
@@ -36,22 +37,19 @@
       <p class="muted-copy">{{ t('art.emptyBody', { room: roomLabel }) }}</p>
     </div>
 
-    <ul v-else-if="status === 'ready'" class="art-grid" role="list">
+    <ul v-else-if="status === 'ready' && withImage.length" class="art-grid" role="list">
       <li v-for="art in visibleArtworks" :key="art.objectNumber" class="art-card">
         <button class="art-card-open" type="button" @click="activeArtwork = art">
           <span class="art-card-media">
             <img
-              v-if="art.thumbnail && !failed[art.objectNumber]"
               class="art-card-image"
-              :class="{ 'is-loaded': loadedImages[art.objectNumber] }"
               :src="art.thumbnail"
               alt=""
               loading="lazy"
               decoding="async"
-              @load="markLoaded(art.objectNumber)"
+              @load="checkImage(art.objectNumber, $event)"
               @error="markFailed(art.objectNumber)"
             />
-            <span v-else class="artwork-placeholder"><span>{{ t('art.noImage') }}</span></span>
           </span>
           <span class="art-card-body">
             <span class="art-card-title">{{ art.title || t('art.untitled') }}</span>
@@ -63,11 +61,28 @@
       </li>
     </ul>
 
-    <div v-if="status === 'ready' && artworks.length > visibleCount" class="art-more">
+    <div v-if="status === 'ready' && withImage.length > visibleCount" class="art-more">
       <button class="secondary-button" type="button" @click="visibleCount += PAGE_SIZE">
-        {{ t('art.showMore', { count: Math.min(PAGE_SIZE, artworks.length - visibleCount) }) }}
+        {{ t('art.showMore', { count: Math.min(PAGE_SIZE, withImage.length - visibleCount) }) }}
       </button>
     </div>
+
+    <!-- Værker uden foto: en rolig liste i stedet for tomme kort -->
+    <section v-if="status === 'ready' && withoutImage.length" class="art-nophoto" aria-labelledby="art-nophoto-title">
+      <h3 id="art-nophoto-title">{{ t('art.withoutImageTitle', { count: withoutImage.length }) }}</h3>
+      <p class="muted-copy">{{ t('art.withoutImageBody') }}</p>
+      <ul class="art-nophoto-list" role="list">
+        <li v-for="art in withoutImage" :key="art.objectNumber" class="art-nophoto-item">
+          <button class="art-nophoto-open" type="button" @click="activeArtwork = art">
+            <span class="art-nophoto-title">{{ art.title || t('art.untitled') }}</span>
+            <span class="art-card-meta">
+              {{ art.artist || t('art.unknownArtist') }}<template v-if="art.date"> · {{ art.date }}</template>
+            </span>
+          </button>
+          <WaypointButton compact :target="targetFor(art)" />
+        </li>
+      </ul>
+    </section>
 
     <p class="art-source">
       {{ t('art.source') }}
@@ -104,7 +119,6 @@ export default {
       summary: null,
       activeArtwork: null,
       visibleCount: PAGE_SIZE,
-      loadedImages: {},
       failed: {},
     }
   },
@@ -115,8 +129,16 @@ export default {
     place() {
       return { placeId: this.placeId, levelId: this.levelId, roomNumber: this.roomNumber }
     },
+    // Værker med et foto, der rent faktisk kan vises
+    withImage() {
+      return this.artworks.filter((art) => art.thumbnail && !this.failed[art.objectNumber])
+    },
+    // Værker uden foto, eller hvor fotoet fejlede eller var tomt
+    withoutImage() {
+      return this.artworks.filter((art) => !art.thumbnail || this.failed[art.objectNumber])
+    },
     visibleArtworks() {
-      return this.artworks.slice(0, this.visibleCount)
+      return this.withImage.slice(0, this.visibleCount)
     },
     searchUrl() {
       return `https://open.smk.dk/art?q=${encodeURIComponent(roomLocationName(this.roomNumber))}`
@@ -139,7 +161,6 @@ export default {
     reset() {
       this.activeArtwork = null
       this.visibleCount = PAGE_SIZE
-      this.loadedImages = {}
       this.failed = {}
       this.load()
     },
@@ -167,8 +188,10 @@ export default {
     targetFor(art) {
       return artworkWaypoint(art, this.place)
     },
-    markLoaded(id) {
-      this.loadedImages = { ...this.loadedImages, [id]: true }
+    // Et "billede" på få pixels er en tom pladsholder – behandl det som manglende foto.
+    checkImage(id, event) {
+      const img = event.target
+      if (img.naturalWidth < 40 || img.naturalHeight < 40) this.markFailed(id)
     },
     markFailed(id) {
       this.failed = { ...this.failed, [id]: true }

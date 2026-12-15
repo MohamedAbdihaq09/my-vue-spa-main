@@ -357,6 +357,71 @@
   white-space: nowrap;
 }
 
+/* Værker uden foto: kompakt liste under billederne */
+.art-nophoto {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.art-nophoto h3 {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+}
+
+.art-nophoto .muted-copy {
+  margin: 0 0 12px;
+  font-size: 0.8rem;
+}
+
+.art-nophoto-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.art-nophoto-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.art-nophoto-open {
+  display: grid;
+  min-width: 0;
+  min-height: 52px;
+  flex: 1;
+  align-content: center;
+  gap: 2px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.art-nophoto-open:hover .art-nophoto-title {
+  text-decoration: underline;
+  text-decoration-color: var(--copper);
+}
+
+.art-nophoto-title {
+  overflow: hidden;
+  font-family: var(--serif);
+  font-size: 0.98rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.art-nophoto-item .waypoint-button.is-compact {
+  box-shadow: none;
+}
+
 /* ---- Waypoints-siden ---------------------------------------------------- */
 
 .waypoints {
