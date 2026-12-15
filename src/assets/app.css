@@ -17,7 +17,7 @@
   bottom: 0;
   left: 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   border-top: 1px solid var(--line);
   background: rgb(255 255 255 / 96%);
@@ -36,6 +36,13 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   text-decoration: none;
+}
+
+.tab-bar-label {
+  max-width: 100%;
+  padding: 0 4px;
+  line-height: 1.15;
+  text-align: center;
 }
 
 .tab-bar-link.router-link-exact-active,
@@ -439,6 +446,63 @@
 
 .art-nophoto-item .waypoint-button.is-compact {
   box-shadow: none;
+}
+
+/* ---- Find museet --------------------------------------------------------- */
+
+.visit-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 0.8fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 24px;
+}
+
+.visit-layout .getting-here {
+  margin-top: 0;
+}
+
+/* Kortet får mere plads på sin egen side */
+.visit-layout .map-container {
+  height: min(62vh, 560px);
+}
+
+.visit-card {
+  display: grid;
+  gap: 14px;
+  padding: clamp(18px, 3vw, 26px);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+.visit-card h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.4rem;
+  font-weight: 500;
+}
+
+.visit-card address {
+  font-style: normal;
+  line-height: 1.6;
+}
+
+.visit-card .primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+@media (max-width: 900px) {
+  .visit-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .visit-layout .map-container {
+    height: 55vh;
+  }
 }
 
 /* ---- Waypoints-siden ---------------------------------------------------- */

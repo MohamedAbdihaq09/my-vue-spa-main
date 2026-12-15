@@ -4,6 +4,7 @@ import MuseumMapView from '../views/MuseumMapView.vue'
 import QuoteView from '../views/QuoteView.vue'
 import WayfinderView from '../views/WayfinderView.vue'
 import WaypointsView from '../views/WaypointsView.vue'
+import VisitView from '../views/VisitView.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -21,6 +22,11 @@ const router = createRouter({
           path: 'find',
           name: 'find',
           component: WayfinderView,
+        },
+        {
+          path: 'find-museum',
+          name: 'visit',
+          component: VisitView,
         },
         {
           path: 'waypoints',

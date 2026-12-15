@@ -28,6 +28,7 @@
       <nav class="primary-nav" :aria-label="t('shell.navigationLabel')">
         <RouterLink :to="{ name: 'map' }">{{ t('nav.explore') }}</RouterLink>
         <RouterLink :to="{ name: 'find' }">{{ t('nav.find') }}</RouterLink>
+        <RouterLink :to="{ name: 'visit' }">{{ t('visit.title') }}</RouterLink>
         <RouterLink :to="{ name: 'waypoints' }">{{ t('waypoints.title') }}</RouterLink>
       </nav>
     </header>

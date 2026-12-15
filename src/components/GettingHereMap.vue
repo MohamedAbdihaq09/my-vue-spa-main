@@ -3,6 +3,7 @@ import { markRaw } from 'vue';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { fetchSmkFeatures, CATEGORIES } from '../services/overpassService.js';
+import { t } from '../i18n.js';
 
 // Markør-billederne importeres direkte, ellers finder Vite dem ikke
 // efter "npm run build" (fx på Netlify), og markøren bliver et brudt billede.
@@ -81,13 +82,18 @@ const FALLBACK_PLACES = [
 export default {
   name: 'GettingHereMap',
 
+  props: {
+    // Overskriften kan slås fra, når siden selv har en titel (fx "Find museet")
+    showTitle: { type: Boolean, default: true }
+  },
+
   data() {
     return {
       map: null,
       markerLayer: null, // LayerGroup med alle prikker fra Overpass
       features: [], // Stederne fra Overpass
       loading: false, // true mens der hentes
-      error: '', // Fejlbesked, hvis det går galt
+      error: false, // true, hvis live-data fra Overpass fejlede
       categories: CATEGORIES // Bruges til farveforklaringen
     };
   },
@@ -108,6 +114,8 @@ export default {
   },
 
   methods: {
+    t,
+
     initMap() {
       // markRaw stopper Vue i at gøre Leaflet reaktivt
       this.map = markRaw(
@@ -143,7 +151,7 @@ export default {
     // Henter data (async/await + try/catch/finally)
     async loadFeatures() {
       this.loading = true;
-      this.error = '';
+      this.error = false;
 
       // Vis reservepunkterne med det samme, så kortet aldrig er tomt
       this.features = FALLBACK_PLACES;
@@ -160,7 +168,7 @@ export default {
       } catch (err) {
         // Fejl: reservepunkterne bliver bare stående
         console.error(err);
-        this.error = 'Live data unavailable. Showing saved places.';
+        this.error = true; // teksten kommer fra i18n (visit.liveUnavailable)
       } finally {
         // Kører altid, uanset om det lykkedes eller ej
         this.loading = false;
@@ -191,15 +199,15 @@ export default {
 
 <template>
   <section class="getting-here">
-    <h2>Find the museum</h2>
+    <h2 v-if="showTitle">{{ t('visit.mapTitle') }}</h2>
 
     <!-- Status: henter / fejl / antal fundne steder -->
     <div class="status-bar">
       <button type="button" :disabled="loading" @click="loadFeatures">
-        {{ loading ? 'Loading…' : 'Refresh' }}
+        {{ loading ? t('visit.loading') : t('visit.refresh') }}
       </button>
-      <span v-if="error" class="error">{{ error }}</span>
-      <span v-else-if="!loading">{{ features.length }} places nearby</span>
+      <span v-if="error" class="error">{{ t('visit.liveUnavailable') }}</span>
+      <span v-else-if="!loading">{{ t('visit.placesNearby', { count: features.length }) }}</span>
     </div>
 
     <!-- Her monterer Leaflet kortet -->

@@ -280,8 +280,6 @@
       </article>
     </section>
 
-    <GettingHereMap />
-
     <aside class="notice" :aria-label="t('map.noticeLabel')">
       <span aria-hidden="true">i</span>
       <span>
@@ -296,7 +294,6 @@
 import { h } from 'vue'
 import { mapState } from 'pinia'
 import { t, locale } from '../i18n.js'
-import GettingHereMap from '../components/GettingHereMap.vue'
 import RoomArtworks from '../components/RoomArtworks.vue'
 import WaypointButton from '../components/WaypointButton.vue'
 import { useWaypointStore } from '../stores/waypoints.js'
@@ -362,7 +359,7 @@ const MapIconGlyph = {
 
 export default {
   name: 'MuseumMapView',
-  components: { GettingHereMap, MapIconGlyph, RoomArtworks, WaypointButton },
+  components: { MapIconGlyph, RoomArtworks, WaypointButton },
   data() {
     return {
       levels,
