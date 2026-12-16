@@ -57,6 +57,10 @@ export async function createMysqlAdapter(env) {
     waitForConnections: true,
     connectionLimit: 10,
     dateStrings: false,
+    // Hosted MySQL (fx Simply) kræver krypteret forbindelse. Slå til med DB_SSL=true.
+    // DB_SSL=skip-verify krypterer stadig, men tjekker ikke serverens certifikat.
+    ...(env.DB_SSL === 'true' && { ssl: { rejectUnauthorized: true } }),
+    ...(env.DB_SSL === 'skip-verify' && { ssl: { rejectUnauthorized: false } }),
   })
 
   // Tjek forbindelsen med det samme, så fejl ses ved opstart.
