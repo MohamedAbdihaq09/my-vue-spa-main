@@ -116,7 +116,7 @@ export default {
     roomNumber: { type: String, required: true },
     placeId: { type: String, required: true },
     levelId: { type: String, default: null },
-    // SMK-nummer fra en scannet QR-kode: værket åbnes automatisk
+    // SMK-nummer fra qr kode, som gæsten lige har scannet. Hvis det matcher et værk i listen, åbnes dialogen automatisk
     focusObject: { type: String, default: '' },
     // true = værket kommer fra en scannet QR-kode (viser "Du står ved dette værk")
     focusFromScan: { type: Boolean, default: false },

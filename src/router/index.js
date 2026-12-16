@@ -13,31 +13,10 @@ const router = createRouter({
       path: '/',
       component: MuseumShell,
       children: [
-        {
-          path: '',
-          name: 'map',
-          component: MuseumMapView,
-        },
-        {
-          path: 'find',
-          name: 'find',
-          component: WayfinderView,
-        },
-        {
-          path: 'find-museum',
-          name: 'visit',
-          component: VisitView,
-        },
-        {
-          path: 'waypoints',
-          name: 'waypoints',
-          component: WaypointsView,
-        },
-        {
-          path: 'quote',
-          name: 'quote',
-          component: QuoteView,
-        },
+        { path: '',            name: 'map',       component: MuseumMapView },
+        { path: 'find',        name: 'find',      component: WayfinderView },
+        { path: 'find-museum', name: 'visit',     component: VisitView },
+        { path: 'waypoints',   name: 'waypoints', component: WaypointsView },
       ],
     },
   ],
